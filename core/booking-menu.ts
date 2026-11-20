@@ -84,7 +84,11 @@ type Line = {
   beside?: boolean;
 };
 
-const MACHINE = "Physio + Shockwave / Laser";
+const MACHINE = "Physio +/- Shockwave / Laser";
+const SHOCK = "Shockwave";
+const LASER = "Laser";
+/** The clinic's reduced rate for local sports club members, last in Return Patient (17 Nov 2026). */
+const CLUB = "Club member rate (30mins)";
 const SPORTS = "Sports Massage";
 const NEW: Visit[] = ["new"];
 const RET: Visit[] = ["returning"];
@@ -96,10 +100,17 @@ export const MENU: Line[] = [
   // Physiotherapy → Return Patient
   { name: /^Physiotherapy - Returning Patient$/i, area: PHYSIO, for: RET, path: ["Standard appointment (45mins)"] },
   { name: /^Physiotherapy - Returning Patient \(30/i, area: PHYSIO, for: RET, path: ["Shorter follow-up (30mins)"] },
-  { name: /^Physiotherapy with Shockwave\b/i, area: PHYSIO, for: RET, path: [MACHINE, "Physio + Shockwave (45mins)"] },
-  { name: /^Physiotherapy with Laser\b/i, area: PHYSIO, for: RET, path: [MACHINE, "Physio + Laser (45mins)"] },
+  // Shockwave and laser, each on its own or with physio (17 Nov 2026, as in production): one dropdown per machine.
+  { name: /^Shockwave Only\b/i, area: PHYSIO, for: RET, path: [MACHINE, SHOCK, "Shockwave only (15mins)"], notInFrom: true },
+  { name: /^Physiotherapy with Shockwave - Returning Patient \(30/i, area: PHYSIO, for: RET, path: [MACHINE, SHOCK, "Physio + Shockwave (30mins)"] },
+  { name: /^Physiotherapy with Shockwave - Returning Patient$/i, area: PHYSIO, for: RET, path: [MACHINE, SHOCK, "Physio + Shockwave (45mins)"] },
+  { name: /^Laser Only\b/i, area: PHYSIO, for: RET, path: [MACHINE, LASER, "Laser only (20mins)"], notInFrom: true },
+  { name: /^Physiotherapy with Laser - Returning Patient \(30/i, area: PHYSIO, for: RET, path: [MACHINE, LASER, "Physio + Laser (30mins)"] },
+  { name: /^Physiotherapy with Laser - Returning Patient$/i, area: PHYSIO, for: RET, path: [MACHINE, LASER, "Physio + Laser (45mins)"] },
   // For everyone, so it's listed under both answers
   { name: /^Running Assessment\b/i, area: PHYSIO, for: BOTH, path: ["Running assessment (60mins)"] },
+  // Club members' reduced rate: its own choice, last in Return Patient, left out of the "From" price
+  { name: /^Club Member Physio\b/i, area: PHYSIO, for: RET, path: [CLUB], notInFrom: true },
   // Massage
   { name: /^Sports Massage - New Patient\b/i, area: MASSAGE, for: NEW, path: [SPORTS, "60mins"] },
   { name: /^Sports Massage - Returning Patient\b/i, area: MASSAGE, for: RET, path: [SPORTS, "60mins"] },

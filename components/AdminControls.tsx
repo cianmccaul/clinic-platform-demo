@@ -58,7 +58,7 @@ export default function AdminControls({ adminKey }: { adminKey: string }) {
         if (data.note) setError(data.note);
       }
     } catch {
-      setError("Couldn't reach the server. If the dashboard is broken, use the Vercel switch in the guide 'If the dashboard or online booking breaks'.");
+      setError("Couldn't reach the server. If the dashboard is broken, follow the guide \"If the dashboard or online booking breaks\".");
     } finally {
       setBusy(null);
     }
@@ -124,7 +124,7 @@ export default function AdminControls({ adminKey }: { adminKey: string }) {
           <>
             <span className={`badge${flag.enabled ? " is-good" : " is-bad"}`}>
               Online booking: {flag.enabled ? "ON" : flag.redirect ? "SENT TO CLINIKO" : "PAUSED"}
-              {flag.source === "env" ? " (set in Vercel settings)" : ""}
+              {flag.source === "env" ? " (locked by an owner outside the dashboard)" : ""}
               {flag.changedAt ? ` · changed ${when(flag.changedAt)}` : ""}
               {!flag.enabled && flag.reason ? ` · ${flag.reason}` : ""}
             </span>

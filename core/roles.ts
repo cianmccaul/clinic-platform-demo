@@ -37,17 +37,18 @@ export const PERMISSIONS = [
   "clinic:emergency", // send patients to Cliniko's own booking page (owners and super admins only)
   "staff:manage", // add, change and switch off staff
   "therapists:payments-setup", // create a therapist's Stripe account link
-  "timesheets:all", // see, correct and export everyone's timesheets (own timesheets: a per-person switch, core/timesheets.ts)
+  "timesheets:all", // see, correct and export everyone's timesheets: owners and super admins only (17 Nov 2026: the front desk includes an outside answering service). Own timesheets: a per-person switch, core/timesheets.ts
   "tasks:use", // the Clinic Tree tasks tab: own list, give tasks to colleagues, repeating tasks (reception and up)
   "kpis:view", // the KPI dashboard: clinic and per-therapist figures (owners and super admins only)
   "vouchers:use", // gift vouchers: look one up, use it for a treatment, undo a mistake, sell one at the desk, email it again
   "vouchers:manage", // gift vouchers: refund, cancel, bring over from Vaoucher, totals owed and per therapist (owners and super admins only)
   "emails:edit", // change the words of the emails the Hub sends (reception and up, 31 Oct 2026)
+  "messages:use", // Call messages: messages the answering service took and emailed, ticked off when handled (reception and up, 13 Nov 2026; never therapists)
   "shifts:manage", // extra working days in therapists' Cliniko diaries: alternate Saturdays, two Mondays a month… (reception and up, 31 Oct 2026)
 ] as const;
 export type Permission = (typeof PERMISSIONS)[number];
 
-const RECEPTION: Permission[] = ["guides:therapist", "guides:admin", "bookings:view", "bookings:manage", "phone-booking", "phone-booking:own", "clinic:controls", "timesheets:all", "tasks:use", "vouchers:use", "emails:edit", "shifts:manage"];
+const RECEPTION: Permission[] = ["guides:therapist", "guides:admin", "bookings:view", "bookings:manage", "phone-booking", "phone-booking:own", "clinic:controls", "tasks:use", "messages:use", "vouchers:use", "emails:edit", "shifts:manage"];
 const ALL: Permission[] = [...PERMISSIONS];
 
 const GRANTS: Record<Role, readonly Permission[]> = {
@@ -91,6 +92,22 @@ export function needsStrongFor(role: Role, permission: Permission): boolean {
 
 export function allowedOnWeakSession(permission: Permission): boolean {
   return permission === "guides:therapist";
+}
+
+/**
+ * A strong session (decided 18 Nov 2026): Face ID / fingerprint, OR an emailed code on a device this person has had
+ * approved. Many laptops can't do passkeys, so an approved device with a code gets the full role. An emailed code on a
+ * device not yet approved stays weak.
+ */
+export const sessionStrong = (s: { passkey: boolean; approvedDevice: boolean }) => s.passkey || s.approvedDevice;
+
+/**
+ * What a session may use: the role's grants, and on a weak session only what needs no strong sign-in (the guides for
+ * reception and owners; a therapist's pages except booking a patient in). The one rule for the server (requireStaff),
+ * /api/staff/me, the page gate and the sidebar. Pure, tested in tests/session-strength.test.ts.
+ */
+export function sessionAllows(role: Role, permission: Permission, strong: boolean): boolean {
+  return can(role, permission) && (strong || !needsStrongFor(role, permission) || allowedOnWeakSession(permission));
 }
 
 /** Which guide audiences a role sees. Patient guides are public. */

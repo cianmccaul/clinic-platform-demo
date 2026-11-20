@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
+import { Fragment, createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
 import { Avatar, Icon, Notice, PhoneLink } from "@/components/Brand";
 import { MARKETING_OPT_IN_HINT, MARKETING_OPT_IN_LABEL } from "@/core/mailerlite";
 import { CLINIC_EMAIL, CLINIC_MAP_URL, CLINIC_PHONE, CLINIC_TEL, EXTRAS_SENTENCE, POLICY_SENTENCE, PRIVACY_CONSENT_LABEL, PRIVACY_CONSENT_TEXT, PRIVACY_CONSENT_TITLE, PRIVACY_URL } from "@/core/policy";
@@ -30,7 +30,23 @@ export function StepHead({ step, title, headingRef, children }: { step: Step; ti
   );
 }
 
+/** Set on the dashboard's Book a patient page: notices speak to staff, not patients (no "please call us"). */
+export const StaffBooking = createContext(false);
+
 export function UnavailableNotice({ title = "We can't show online times right now" }: { title?: string }) {
+  if (useContext(StaffBooking)) {
+    return (
+      <Notice
+        tone="warning"
+        title="Couldn't load times from Cliniko"
+        actions={
+          <button className="btn btn-secondary" onClick={() => window.location.reload()}>
+            Try again
+          </button>
+        }
+      />
+    );
+  }
   return (
     <Notice
       tone="error"

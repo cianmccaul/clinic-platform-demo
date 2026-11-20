@@ -28,12 +28,12 @@ export const MACHINES: Record<MachineId, { label: string; capacity: number; appo
   shockwave: {
     label: "Shockwave",
     capacity: 1, // one machine (Cian, 30 Oct 2026)
-    appointmentTypeIds: ["205"],
+    appointmentTypeIds: ["205", "210", "211"],
   },
   laser: {
     label: "Laser",
     capacity: 1, // one machine (Cian, 30 Oct 2026)
-    appointmentTypeIds: ["206"],
+    appointmentTypeIds: ["206", "212", "213"],
   },
 };
 

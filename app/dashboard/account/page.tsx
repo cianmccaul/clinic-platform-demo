@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { authClient } from "@/lib/auth-client";
 import { Notice } from "@/components/Brand";
 import { AddPasskey, DashboardShell, StaffGate, WaitingDevices, passkeySignIn } from "@/components/dashboard/staff";
+import { useDashHref } from "@/components/dashboard/hq";
 
 /**
  * Your sign-in: the devices with your Face ID / fingerprint, new ones waiting
@@ -20,6 +21,7 @@ export default function AccountPage() {
 type Device = { id: string; name: string; createdAt: string; waiting: boolean; kind: "face_id" | "computer" };
 
 function Account({ strong, passkeySession }: { strong: boolean; passkeySession: boolean }) {
+  const dash = useDashHref();
   const [devices, setDevices] = useState<Device[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -66,7 +68,7 @@ function Account({ strong, passkeySession }: { strong: boolean; passkeySession: 
                 onClick={async () => {
                   const r = await passkeySignIn();
                   if (!r.ok) return setError(r.message);
-                  window.location.href = "/dashboard";
+                  window.location.href = dash("/dashboard");
                 }}
               >
                 It&apos;s approved: sign in with Face ID
@@ -131,6 +133,8 @@ function Account({ strong, passkeySession }: { strong: boolean; passkeySession: 
             <AddPasskey
               label={faceIds.length ? "Add Face ID on this device" : "Set up Face ID or fingerprint"}
               onDone={(isWaiting) => {
+                // Ready to use: a full load of the home, so the shell and sidebar are drawn for this session.
+                if (!isWaiting) return window.location.assign(dash("/dashboard"));
                 setNotice(
                   isWaiting
                     ? "Set up. Now approve it on a phone or computer you've already set up. We've emailed you about it."
@@ -147,7 +151,7 @@ function Account({ strong, passkeySession }: { strong: boolean; passkeySession: 
             className="btn btn-secondary"
             onClick={async () => {
               await authClient.signOut();
-              window.location.href = "/dashboard";
+              window.location.href = dash("/dashboard");
             }}
           >
             Sign out

@@ -2,6 +2,7 @@
  * A believable fortnight for the fictional clinic, built around "now".
  * Deterministic for a given day. Every name and email address is made up.
  */
+import { seedMessages } from "./messages";
 import type { DayPart } from "@/core/format";
 import { addDays, dublinDay } from "@/core/policy";
 import { REBOOK_DAYS } from "@/core/rebook";
@@ -226,7 +227,7 @@ export function seedDb(now: number): Db {
     return v;
   };
   const used = mkVoucher(DEMO_VOUCHER_IDS.partUsed, 10000, "Orla Brennan", "Niamh Brennan", "online", 20);
-  addEvent(db, now - 3 * 86_400_000, used, { kind: "redeemed", amountMinor: -7000, practitionerId: "103", treatmentDay: addDays(today, -3), byStaff: "Joan (Reception)", note: "Sports massage" });
+  addEvent(db, now - 3 * 86_400_000, used, { kind: "redeemed", amountMinor: -7000, practitionerId: "103", treatmentDay: addDays(today, -3), byStaff: "Joan Walsh (Reception / admin)", note: "Sports massage" });
   mkVoucher(DEMO_VOUCHER_IDS.unused, 7500, "Peter Walsh", null, "desk", 9);
   mkVoucher(DEMO_VOUCHER_IDS.gift, 15000, "Sinead Kelly", "Tom Kelly", "online", 2);
 
@@ -252,7 +253,7 @@ export function seedDb(now: number): Db {
     });
   };
   wl(3, "202", "101", [1, 2, 4], ["Morning"]);
-  wl(8, "203", "any", [2, 3, 5], ["Afternoon", "Evening"], "Joan (Reception)");
+  wl(8, "203", "any", [2, 3, 5], ["Afternoon", "Evening"], "Joan Walsh (Reception / admin)");
   wl(14, "201", "104", [3, 4], ["Morning", "Afternoon"]);
 
   // Invoices the platform emailed for recent paid visits.
@@ -264,6 +265,8 @@ export function seedDb(now: number): Db {
       lines: rec.payments.map((p) => ({ label: p.kind === "extra" ? p.label ?? "Extra treatment" : (rec.appointmentTypeName ?? "Appointment").replace(/ - .*$/, ""), amountMinor: p.amountMinor - p.refundedMinor })),
     });
   }
+
+  seedMessages(db, now);
 
   db.audit = [];
   db.outbox = [];

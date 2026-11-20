@@ -2,11 +2,11 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { waitlistOn } from "@/core/waitlist-switch";
-import { BackToDashboard } from "@/components/dashboard/BackToDashboard";
 import { addDays, dublinDay, lastOnlineBookingDay, ONLINE_BOOKING_WEEKS_AHEAD, CLINIC_PHONE, CLINIC_TEL } from "@/core/policy";
 import { dayLabel, mondayOf, whenShort } from "@/core/format";
 import { isIrishOrIntlMobile, isPlausibleDateOfBirth, type GapField } from "@/core/patient-details";
 import { Icon, Notice, SiteHeader } from "@/components/Brand";
+import { DashA } from "@/components/dashboard/hq";
 import ReceptionPayStep from "@/components/booking/ReceptionPayStep";
 import PatientLookup, { visitLine, type ChosenPatient } from "@/components/booking/PatientLookup";
 import {
@@ -1044,7 +1044,6 @@ export default function BookingFlow({ reception }: { reception?: { adminKey: str
       <>
         <SiteHeader variant={reception ? "staff" : undefined} />
         <main id="main" className="page page-narrow">
-          {onDashboard && <BackToDashboard />}
           <div className="page-intro">
             <h1>{reception ? "Patients are being sent to Cliniko's booking page" : "Taking you to our booking page…"}</h1>
           </div>
@@ -1080,7 +1079,6 @@ export default function BookingFlow({ reception }: { reception?: { adminKey: str
       <>
         <SiteHeader variant={reception ? "staff" : undefined} />
         <main id="main" className="page page-narrow">
-          {onDashboard && <BackToDashboard />}
           <div className="page-intro">
             <h1>Online booking is paused</h1>
           </div>
@@ -1112,7 +1110,6 @@ export default function BookingFlow({ reception }: { reception?: { adminKey: str
       <>
         <SiteHeader variant="staff" />
         <main id="main" className="page page-narrow">
-          {onDashboard && <BackToDashboard />}
           <div className="page-intro">
             <h1>{onlyPractitioner ? "Book a patient in" : "Book a patient by phone"}</h1>
           </div>
@@ -1151,7 +1148,6 @@ export default function BookingFlow({ reception }: { reception?: { adminKey: str
       <>
         <SiteHeader variant="staff" />
         <main id="main" className="page">
-          {onDashboard && <BackToDashboard />}
           <ReceptionPayStep
             adminKey={reception.adminKey}
             ownOnly={!!onlyPractitioner}
@@ -1180,7 +1176,6 @@ export default function BookingFlow({ reception }: { reception?: { adminKey: str
       <>
         <SiteHeader />
         <main id="main" className="page">
-          {onDashboard && <BackToDashboard />}
           <ReviewStep
             type={selectedType}
             practitioner={selectedPractitioner}
@@ -1240,21 +1235,20 @@ export default function BookingFlow({ reception }: { reception?: { adminKey: str
     <>
       <SiteHeader variant={reception ? "staff" : undefined} />
       <main id="main" className="page">
-          {onDashboard && <BackToDashboard />}
         {reception && shownStep === 1 && (
           <div className="block-gap stack-4">
             {onlyPractitioner ? (
               <Notice title="Booking a patient in with you">
                 <p>
                   Go through the same steps as a patient would, asking them each question. Only you are listed as the practitioner. At the end
-                  you&apos;ll send them a link to pay; the appointment goes in your diary once they&apos;ve paid. <a href="/dashboard">Back to the dashboard</a>
+                  you&apos;ll send them a link to pay; the appointment goes in your diary once they&apos;ve paid.
                 </p>
               </Notice>
             ) : (
               <Notice title="Booking for a patient on the phone">
                 <p>
                   Go through the same steps as a patient would, asking them each question. At the end you&apos;ll send them a link to pay, or
-                  take their card over the phone. <a href={reception?.adminKey ? "/admin/bookings" : "/dashboard/bookings"}>Back to online bookings</a>
+                  take their card over the phone. <DashA href={reception?.adminKey ? "/admin/bookings" : "/dashboard/bookings"}>Back to online bookings</DashA>
                 </p>
               </Notice>
             )}

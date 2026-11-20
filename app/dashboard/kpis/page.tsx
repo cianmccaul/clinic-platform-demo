@@ -80,7 +80,7 @@ function Kpis({ canTask }: { canTask: boolean }) {
   }
 
   return (
-    <DashboardShell title="Clinic KPIs" lede={`Week of ${fmtDay(d.week.from)} to ${fmtDay(d.week.to)}, compared with our own last 8 weeks. Owners and super admins only.`}>
+    <DashboardShell bare title="Clinic KPIs" lede={`Week of ${fmtDay(d.week.from)} to ${fmtDay(d.week.to)}, compared with our own last 8 weeks. Owners and super admins only.`}>
       <div className="stack-5 kpi2">
         {error && (
           <Notice tone="error">
@@ -188,7 +188,7 @@ function Kpis({ canTask }: { canTask: boolean }) {
               <tbody>
                 {d.therapists.map((t) => (
                   <tr key={t.id}>
-                    <th scope="row">{d.practitioners[t.id] ?? t.id}</th>
+                    <th scope="row">{d.practitioners[t.id] ?? "Therapist"}</th>
                     <td className="tnum">{t.availableHours || "–"}</td>
                     <td className="tnum">{t.availableHours ? pctText(t.utilisation) : "–"}</td>
                     <td className="tnum">{t.booked}</td>
@@ -382,7 +382,7 @@ function TargetForm({ d, busy, onSave }: { d: KpiPayload; busy: boolean; onSave:
           Save
         </button>
       </div>
-      <p className="kpi-conf">Leave it empty to go back to last month + 10%.</p>
+      <p className="kpi-conf">Leave it empty for no target.</p>
     </form>
   );
 }

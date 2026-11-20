@@ -1,14 +1,15 @@
 "use client";
 
 import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useRouter } from "next/navigation";
 import { authClient } from "@/lib/auth-client";
 import { Icon, Notice, SiteHeader } from "@/components/Brand";
 import { CodeEntry } from "@/components/booking/Steps";
-import { allowedOnWeakSession, needsStrongFor, type Permission, type Role } from "@/core/roles";
-import { BackToDashboard } from "@/components/dashboard/BackToDashboard";
+import { sessionAllows, type Permission, type Role } from "@/core/roles";
 import { WebAuthnAbortService } from "@simplewebauthn/browser";
 import { PASSKEY_SETUP_TIMEOUT_MS, passkeySetupFor, type PasskeySetup } from "@/core/passkey-support";
 import { clearAllPhoneDrafts } from "@/core/phone-draft";
+import { DashLink, HqActions, HqTabs, useDashHref, useHq } from "@/components/dashboard/hq";
 
 /**
  * The dashboard's shared pieces: who is signed in (useStaff), the sign-in
@@ -34,70 +35,155 @@ export type Me =
       timesheets: boolean;
       approvesDevices: boolean;
       limited: boolean;
+      /** Who can approve this device, when the session is limited (lib/staff-me.ts). */
+      approvers: string[];
       permissions: Permission[];
       ownPractitionerId: string | null;
       guides: string[];
     };
 
-let registering: Promise<string | null> | null = null;
+type Loaded = { data: Me; computerError: string | null };
+let loading: Promise<Loaded> | null = null;
 
-export function useStaff() {
-  const [me, setMe] = useState<Me | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [computerError, setComputerError] = useState<string | null>(null);
-  const reload = useCallback(async () => {
-    setError(null);
+/** /api/staff/me, registering this browser first if it's new; one request at a time however many pages ask. */
+function loadMe(): Promise<Loaded> {
+  return (loading ??= (async () => {
     const load = async (): Promise<Me> => {
       const res = await fetch("/api/staff/me", { cache: "no-store" });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? "Sign-in is unavailable right now.");
       return data;
     };
+    let data = await load();
+    let computerError: string | null = null;
+    // First time this browser has signed in: the server approves it or asks for approval
+    // (core/devices.ts), and remembers it with a cookie. One request at a time, so a second
+    // answer can't replace the first one's cookie.
+    if (data.signedIn && data.computer === "unknown") {
+      computerError = await fetch("/api/staff/computer", { method: "POST" })
+        .then(async (r) => (r.ok ? null : ((await r.json().catch(() => null))?.error ?? "Couldn't remember this computer. Try again in a minute.")))
+        .catch(() => "Couldn't remember this computer. Try again in a minute.");
+      data = await load();
+    }
+    return { data, computerError };
+  })().finally(() => {
+    loading = null;
+  }));
+}
+
+/**
+ * The latest answer, kept for the whole tab: pages change client-side (next/link), so a page opened later starts
+ * from it instead of asking again. Set only in the browser (by reload), never during a server render, which
+ * serves many people.
+ */
+let latest: Me | null = null;
+const listeners = new Set<(me: Me) => void>();
+
+/**
+ * Who is signed in. Inside the HQ shell the layout's server render already says (useHq().me, the same as
+ * /api/staff/me), so a page starts loading its own data at once; /api/staff/me is asked only when nothing
+ * says yet (signed out), when this browser still needs registering, or on reload() after a change.
+ */
+export function useStaff() {
+  const seed = useHq().me ?? null;
+  const router = useRouter();
+  const [me, setMe] = useState<Me | null>(() => latest ?? seed);
+  const [error, setError] = useState<string | null>(null);
+  const [computerError, setComputerError] = useState<string | null>(null);
+  const reload = useCallback(async () => {
+    setError(null);
     try {
-      let data = await load();
-      // First time this browser has signed in: the server approves it or asks for approval
-      // (core/devices.ts), and remembers it with a cookie.
-      if (data.signedIn && data.computer === "unknown") {
-        setComputerError(null);
-        // One request at a time, even if the page loads twice, so a second answer can't replace the first one's cookie.
-        registering ??= fetch("/api/staff/computer", { method: "POST" })
-          .then(async (r) => (r.ok ? null : ((await r.json().catch(() => null))?.error ?? "Couldn't remember this computer. Try again in a minute.")))
-          .catch(() => "Couldn't remember this computer. Try again in a minute.")
-          .finally(() => {
-            registering = null;
-          });
-        const failed = await registering;
-        if (failed) setComputerError(failed);
-        data = await load();
-      }
+      const { data, computerError } = await loadMe();
+      setComputerError(computerError);
       // Signed out (or the session ended): no phone booking in progress is kept in this tab.
       if (!data.signedIn) clearAllPhoneDrafts();
-      setMe(data);
+      latest = data;
+      listeners.forEach((l) => l(data));
+      // The shell was drawn before this browser was registered (or approved): redraw it for what the session may do now.
+      if (seed && data.signedIn && data.limited !== seed.limited) router.refresh();
     } catch (err: any) {
       setError(err.message ?? "Sign-in is unavailable right now.");
     }
-  }, []);
+  }, [seed, router]);
   useEffect(() => {
-    reload();
+    listeners.add(setMe);
+    const now = latest ?? seed;
+    if (!now || (now.signedIn && now.computer === "unknown")) reload();
+    return () => {
+      listeners.delete(setMe);
+    };
+    // Asks only when nothing says yet; a newer seed (after router.refresh) never needs asking again.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [reload]);
   return { me, error, reload, computerError };
 }
 
-export { BackToDashboard };
 
-export function DashboardShell({ title, lede, narrow, home, children }: { title: string; lede?: ReactNode; narrow?: boolean; home?: boolean; children: ReactNode }) {
+export function DashboardShell({
+  title,
+  lede,
+  narrow,
+  actions,
+  bare,
+  children,
+}: {
+  title: string;
+  lede?: ReactNode;
+  narrow?: boolean;
+  /** Buttons for the HQ top bar (owners); shown under the title in the old layout. */
+  actions?: ReactNode;
+  /** HQ only: the page is already laid out as cards (Overview, KPIs…), so it isn't put in one white sheet. */
+  bare?: boolean;
+  children: ReactNode;
+}) {
   // Each page its own tab title, so screen readers and browser tabs say where you are (review, 15 Oct).
   useEffect(() => {
-    document.title = title === "Dashboard" ? "Dashboard · Northbank" : `${title} · Northbank dashboard`;
+    const want = title === "Dashboard" ? "Dashboard · Northbank" : `${title} · Northbank dashboard`;
+    const set = () => document.title !== want && (document.title = want);
+    set();
+    // Next writes the layout's metadata title after hydration and on every client-side page change; this page's own name wins.
+    const watch = new MutationObserver(set);
+    watch.observe(document.head, { subtree: true, childList: true, characterData: true });
+    return () => watch.disconnect();
   }, [title]);
+  // Owners: the HQ sidebar and top bar are already drawn around the page (components/dashboard/hq.tsx).
+  // One name per page: when the title only repeats the top bar it's there for screen readers alone.
+  const hq = useHq();
+  if (hq.shell) {
+    const repeats = title === hq.label;
+    // The description sits at the top of the white sheet; pages laid out as cards (bare) keep it above them.
+    const ledeAbove = bare && lede;
+    return (
+      <main id="main" className={narrow ? "hq-page hq-page-narrow" : "hq-page"}>
+        {actions && <HqActions>{actions}</HqActions>}
+        {!repeats || ledeAbove ? (
+          <div className="page-intro">
+            <h1 className={repeats ? "visually-hidden" : undefined}>{title}</h1>
+            {ledeAbove && <p className="lede">{lede}</p>}
+          </div>
+        ) : (
+          <h1 className="visually-hidden">{title}</h1>
+        )}
+        <HqTabs />
+        {bare ? (
+          children
+        ) : (
+          <div className="hq-sheet">
+            {lede && <p className="lede hq-sheet-lede">{lede}</p>}
+            {children}
+          </div>
+        )}
+      </main>
+    );
+  }
   return (
     <>
       <SiteHeader variant="staff" />
       <main id="main" className={narrow ? "page page-narrow" : "page"}>
-        {!home && title !== "Dashboard" && <BackToDashboard />}
         <div className="page-intro">
           <h1>{title}</h1>
           {lede && <p className="lede">{lede}</p>}
+          {actions && <div className="row-actions">{actions}</div>}
         </div>
         {children}
       </main>
@@ -171,7 +257,21 @@ export async function passkeySignIn(): Promise<{ ok: true } | { ok: false; messa
 }
 
 /** Sign in: Face ID / fingerprint first on a device that has it; otherwise the emailed code first. */
-export function SignIn({ onSignedIn }: { onSignedIn: () => void }) {
+export function SignIn() {
+  return <StaffSignIn />;
+}
+
+/**
+ * After signing in (or in with Face ID): a full load of the dashboard home on this address, so the server draws the HQ
+ * shell, theme and sidebar for this person. The page signed in on was drawn signed out, in the public layout.
+ */
+function useGoHome() {
+  const home = useDashHref()("/dashboard");
+  return useCallback(() => window.location.assign(home), [home]);
+}
+
+function StaffSignIn() {
+  const onSignedIn = useGoHome();
   const [email, setEmail] = useState("");
   const [stage, setStage] = useState<"start" | "code">("start");
   const [code, setCode] = useState("");
@@ -229,7 +329,7 @@ export function SignIn({ onSignedIn }: { onSignedIn: () => void }) {
   }
 
   return (
-    <DashboardShell title="Sign in" lede="The Northbank dashboard is for staff. Patients can book and manage appointments on book.northbank.example." narrow home>
+    <DashboardShell title="Sign in" lede="The Northbank dashboard is for staff. Patients can book and manage appointments on book.northbank.example." narrow>
       <div className="stack-5">
         {error && (
           <Notice tone="error">
@@ -476,12 +576,13 @@ export function StrongSignInNotice({ me, onDone, computerError }: { me: Extract<
   const [error, setError] = useState<string | null>(null);
   const [hasFaceId, setHasFaceId] = useState(false);
   useEffect(() => setHasFaceId(thisDevice.hasFaceId()), []);
+  const goHome = useGoHome();
 
   async function signInWithFaceId() {
     setError(null);
     const r = await passkeySignIn();
     if (!r.ok) return setError(r.message);
-    onDone();
+    goHome();
   }
 
   if (me.computer === "unknown") {
@@ -498,11 +599,13 @@ export function StrongSignInNotice({ me, onDone, computerError }: { me: Extract<
   }
 
   return (
-    <Notice tone="warning" title="This computer is waiting for approval">
+    <Notice tone="warning" title="This device is waiting for approval">
       <p>
-        You signed in with your emailed code, and this is the first time on this computer. Until it&apos;s approved you can use the help centre. To approve
-        it, open the dashboard on a phone or computer you&apos;ve already used, and press <strong>Approve</strong> there. Or ask an owner to approve it
-        on the Team page. We&apos;ve emailed you and the clinic about it.
+        This device is waiting for approval by {orList(me.approvers ?? []) || "an owner"}. Until then you can only see the guides.
+      </p>
+      <p>
+        You can also approve it yourself: open the dashboard on a phone or computer you&apos;ve already used, and press <strong>Approve</strong> there.
+        We&apos;ve emailed you about it. Once it&apos;s approved, your emailed code gives you everything your role includes.
       </p>
       <div className="actions">
         <button className="btn btn-primary" onClick={onDone}>
@@ -518,6 +621,9 @@ export function StrongSignInNotice({ me, onDone, computerError }: { me: Extract<
     </Notice>
   );
 }
+
+/** "Ruth Doyle, Joan Walsh or Clare Morgan". */
+const orList = (names: string[]) => (names.length < 2 ? (names[0] ?? "") : `${names.slice(0, -1).join(", ")} or ${names[names.length - 1]}`);
 
 /**
  * An optional tip, shown only where the browser says it has a fingerprint,
@@ -536,7 +642,7 @@ export function FaceIdTip({ me }: { me: Extract<Me, { signedIn: true }> }) {
     <Notice title="Optional: one-tap sign-in">
       <p>
         This device can sign you in with its fingerprint, Face ID or PIN. You don&apos;t need it: your emailed code works here.{" "}
-        <a href="/dashboard/account">Set it up</a> if you&apos;d like it.
+        <DashLink href="/dashboard/account">Set it up</DashLink> if you&apos;d like it.
       </p>
     </Notice>
   );
@@ -688,11 +794,11 @@ export function StaffGate({ permission, title, children }: { permission: Permiss
     );
   }
   if (!me) return <DashboardShell title={title} narrow>{<p className="secondary">Loading…</p>}</DashboardShell>;
-  if (!me.signedIn) return <SignIn onSignedIn={reload} />;
+  if (!me.signedIn) return <SignIn />;
   if (!me.permissions.includes(permission)) {
     return (
       <DashboardShell title={title} narrow>
-        <Notice title="Not part of your role" actions={<a className="btn btn-secondary" href="/dashboard">Back to the dashboard</a>}>
+        <Notice title="Not part of your role">
           <p>Your role ({me.roleLabel}) doesn&apos;t include this page. Ask the clinic owner if you need it.</p>
         </Notice>
       </DashboardShell>
@@ -701,7 +807,7 @@ export function StaffGate({ permission, title, children }: { permission: Permiss
   // Money roles on a weak session (me.limited), and therapists on a page that sends a payment request in the
   // clinic's name (Book a patient in, Payment for a past appointment): the server would refuse every request,
   // so say how to get a strong sign-in here rather than show the server's error on the page.
-  if ((me.limited || (needsStrongFor(me.role, permission) && !me.strong)) && !allowedOnWeakSession(permission)) {
+  if (!sessionAllows(me.role, permission, me.strong)) {
     return (
       <DashboardShell title={title} narrow>
         <StrongSignInNotice me={me} onDone={reload} computerError={computerError} />
@@ -711,24 +817,3 @@ export function StaffGate({ permission, title, children }: { permission: Permiss
   return <>{children(me)}</>;
 }
 
-export function Tile({ href, title, desc, badge }: { href: string; title: string; desc: string; badge?: string }) {
-  return (
-    <li>
-      <a className="option" href={href}>
-        <span className="option-main">
-          <span className="option-title">
-            {title}
-            {badge && (
-              <>
-                {" "}
-                <span className="badge is-warn">{badge}</span>
-              </>
-            )}
-          </span>
-          <span className="option-desc">{desc}</span>
-        </span>
-        <Icon name="chevron-right" className="option-chevron" />
-      </a>
-    </li>
-  );
-}

@@ -1,6 +1,7 @@
 /** The booking menu (core/booking-menu.ts) over the demo clinic's appointment types. */
 import { describe, expect, test } from "vitest";
 import { buildBookingMenu, kindOnPath, leaves, menuText, nodesAt, pathToType, type MenuType } from "@/core/booking-menu";
+import { machinesFor } from "@/core/machines";
 import { TYPES } from "@/demo/server/clinic";
 
 const types: MenuType[] = TYPES.map((t) => ({ id: t.id, name: t.name, category: t.category, durationMinutes: t.duration_in_minutes, fullPriceEUR: t.priceEUR }));
@@ -26,8 +27,32 @@ describe("booking menu", () => {
   test("Physiotherapy asks New or Return, then lists that patient's appointments in the clinic's order", () => {
     expect(labels(["physiotherapy"])).toEqual(["New Patient", "Return Patient"]);
     expect(labels(["physiotherapy", "new"])).toEqual(["Physiotherapy assessment (60mins)", "Running assessment (60mins)"]);
-    expect(labels(["physiotherapy", "returning"])).toEqual(["Standard appointment (45mins)", "Shorter follow-up (30mins)", "Physio + Shockwave / Laser", "Running assessment (60mins)"]);
-    expect(labels(["physiotherapy", "returning", "physio-shockwave-laser"])).toEqual(["Physio + Shockwave (45mins)", "Physio + Laser (45mins)"]);
+    expect(labels(["physiotherapy", "returning"])).toEqual([
+      "Standard appointment (45mins)",
+      "Shorter follow-up (30mins)",
+      "Physio +/- Shockwave / Laser",
+      "Running assessment (60mins)",
+      "Club member rate (30mins)",
+    ]);
+    expect(labels(["physiotherapy", "returning", "physio-shockwave-laser"])).toEqual(["Shockwave", "Laser"]);
+  });
+
+  test("Return Patient's new choices (17 Nov): each machine on its own or with physio, 30 or 45 minutes, and the club rate last", () => {
+    const base = ["physiotherapy", "returning", "physio-shockwave-laser"];
+    expect(labels([...base, "shockwave"])).toEqual(["Shockwave only (15mins)", "Physio + Shockwave (30mins)", "Physio + Shockwave (45mins)"]);
+    expect(labels([...base, "laser"])).toEqual(["Laser only (20mins)", "Physio + Laser (30mins)", "Physio + Laser (45mins)"]);
+    const club = nodesAt(menu.root, ["physiotherapy", "returning", "club-member-rate-30mins"]).at(-1)!;
+    expect(club.kind === "type" && club.type.name).toBe("Club Member Physio - Returning Patient (30 mins)");
+    expect(club.detail).toBe("€45");
+    // New patients don't see them, and the add-ons on their own don't lower the area's "From" price.
+    expect(menuText(nodesAt(menu.root, ["physiotherapy", "new"]).at(-1)!)).not.toMatch(/Shockwave only|Club member/);
+    expect(menu.root.children[0].detail).toBe("From €55");
+  });
+
+  test("every new machine choice reserves its machine, so the one-machine rule still holds", () => {
+    for (const id of ["210", "211"]) expect(machinesFor(id)).toEqual(["shockwave"]);
+    for (const id of ["212", "213"]) expect(machinesFor(id)).toEqual(["laser"]);
+    expect(machinesFor("214")).toEqual([]);
   });
 
   test("a level with one choice is skipped: Massage goes from New / Return straight to How long?", () => {
@@ -56,7 +81,7 @@ describe("booking menu", () => {
   });
 
   test("Change reopens the dropdowns an appointment was picked from, preferring the patient's own answer", () => {
-    expect(pathToType(menu.root, "205", "returning")).toEqual(["physiotherapy", "returning", "physio-shockwave-laser", "physio-shockwave-45mins"]);
+    expect(pathToType(menu.root, "205", "returning")).toEqual(["physiotherapy", "returning", "physio-shockwave-laser", "shockwave", "physio-shockwave-45mins"]);
     expect(pathToType(menu.root, "209", "returning")?.slice(0, 2)).toEqual(["physiotherapy", "returning"]);
     expect(pathToType(menu.root, "209", "new")?.slice(0, 2)).toEqual(["physiotherapy", "new"]);
     expect(pathToType(menu.root, "nope", null)).toBeNull();

@@ -6,7 +6,9 @@
  *   npm run guide-shots    # in another (needs Playwright with Chromium)
  *
  * Each picture is the demo's own page with the demo bar, sidebar and hint
- * card hidden. Writes public/guide-img/<id>.png and core/guides/shots.ts.
+ * card hidden (the role switcher's picture keeps the bar). Staff pictures are
+ * taken signed in as each demo role in turn (demo/roles.ts), in light mode.
+ * Writes public/guide-img/<id>.png and core/guides/shots.ts.
  * The callouts are drawn over the pictures by components/guides/GuideView.tsx
  * from the positions saved here, so they stay sharp at any size.
  */
@@ -22,7 +24,10 @@ const BASE = process.env.DEMO_URL ?? "http://localhost:3000";
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const OUT = join(ROOT, "public", "guide-img");
 const SIZES = { phone: { width: 390, height: 760 }, desktop: { width: 1040, height: 700 } };
-const HIDE = ".demo-bar, .demo-hint, .demo-sidebar { display: none !important; } body { padding-left: 0 !important; } .site-header { position: static !important; }";
+const HIDE_HINT = ".demo-hint, .demo-sidebar, .demo-notify-region:empty { display: none !important; } body { padding-left: 0 !important; } .site-header { position: static !important; }";
+const HIDE = `.demo-bar { display: none !important; } ${HIDE_HINT}`;
+const ROLE_COOKIE = "northbank-demo-role";
+const STORE = "northbank-demo:v6";
 const JACK = "jack.murphy@example.com";
 const HANNAH = "hannah.lynch@example.com";
 
@@ -31,14 +36,18 @@ const browser = await chromium.launch();
 const shots = {};
 const problems = [];
 
-/** A fresh visitor (their own freshly seeded clinic) at phone or desktop size. */
-async function visit(device, run) {
-  const context = await browser.newContext({ viewport: SIZES[device], deviceScaleFactor: 2, reducedMotion: "reduce" });
+/**
+ * A fresh visitor (their own freshly seeded clinic) at phone or desktop size, in light mode.
+ * `role`: who the dashboard is signed in as ("Viewing as"); `bar`: keep the demo bar in the picture.
+ */
+async function visit(device, run, { role = "owner", bar = false } = {}) {
+  const context = await browser.newContext({ viewport: SIZES[device], deviceScaleFactor: 2, reducedMotion: "reduce", colorScheme: "light" });
+  await context.addCookies([{ name: ROLE_COOKIE, value: role, url: BASE }]);
   await context.addInitScript((css) => {
     const add = () => document.head.appendChild(Object.assign(document.createElement("style"), { textContent: css }));
     if (document.head) add();
     else document.addEventListener("DOMContentLoaded", add);
-  }, HIDE);
+  }, bar ? HIDE_HINT : HIDE);
   const page = await context.newPage();
   page.setDefaultTimeout(15_000);
   try {
@@ -62,7 +71,7 @@ async function capture(page, device, id, marks, { top, bottom } = {}) {
     }, !!top);
   } else await page.evaluate(() => window.scrollTo(0, 0));
   await page.waitForTimeout(350);
-  const { width, height } = SIZES[device];
+  const { width, height } = page.viewportSize();
   const saved = [];
   for (const [locator, label, optional] of marks) {
     const box = await locator.first().boundingBox().catch(() => null);
@@ -171,7 +180,7 @@ await visit("phone", async (page, snap) => {
   await page.waitForURL(/demo-checkout/);
   await button(page, /^Pay/).click();
   await page.waitForURL(/thanks/);
-  const code = await page.evaluate(() => JSON.parse(localStorage.getItem("northbank-demo:v5")).vouchers.at(-1).code);
+  const code = await page.evaluate(() => JSON.parse(localStorage.getItem("northbank-demo:v6")).vouchers.at(-1).code);
   await page.goto(`${BASE}/vouchers/balance`);
   await page.locator("#b-code").fill(code);
   await button(page, "Check").last().click();
@@ -190,10 +199,27 @@ await visit("phone", async (page, snap) => {
 console.log("Staff guides (desktop)");
 
 await visit("desktop", async (page, snap) => {
+  // Overview, a little taller so the Needs you card is in the picture with the figures.
+  await page.setViewportSize({ width: SIZES.desktop.width, height: 980 });
   await page.goto(`${BASE}/dashboard`);
-  const tile = (name) => page.locator("a.option").filter({ hasText: name }).first();
-  await tile("Appointments").waitFor();
-  await snap("dashboard-home", [[tile("Appointments"), "Find a patient and their appointments"], [tile("Online bookings"), "Payments, refunds and no-shows"], [tile("Waitlist"), "Who is waiting for a time"]], { top: page.locator("h1") });
+  const needs = page.locator('section[aria-labelledby="hq-needs"]');
+  await page.locator(".hq-stat").first().waitFor();
+  await needs.locator(".hq-needs-count").first().filter({ hasNotText: "…" }).waitFor();
+  await snap("dashboard-home", [
+    [page.locator(".hq-nav-group").nth(1), "Your pages, grouped: Today, Payments, Performance, Team"],
+    [needs, "What needs someone now"],
+    [page.locator(".hq-usermenu summary"), "Your sign-in, guides and signing out"],
+  ]);
+  await page.setViewportSize(SIZES.desktop);
+
+  await page.goto(`${BASE}/dashboard/messages`);
+  const firstMsg = page.locator(".cm-card").first();
+  await firstMsg.waitFor();
+  await snap("messages", [
+    [page.locator('[role="tablist"]'), "Open and Done"],
+    [firstMsg.locator("input"), "A short note, if it helps"],
+    [firstMsg.getByRole("button", { name: /^Done/ }), "Done when you've dealt with it"],
+  ], { top: page.locator('[role="tablist"]') });
 
   await page.goto(`${BASE}/dashboard/appointments`);
   await page.locator("#appt-q").fill("Murphy");
@@ -251,13 +277,31 @@ await visit("desktop", async (page, snap) => {
   await snap("phone-pay", [[text, "Send the payment link by text, or by email"], [page.locator("main button.btn-primary").last(), "Send it: the time is held for two hours"]], { top: page.locator("h1") });
 });
 
+await visit("desktop", async (page, snap) => {
+  await page.goto(`${BASE}/dashboard`);
+  await page.locator('.demo-role-option[aria-pressed="true"]').waitFor();
+  await snap("role-switch", [[page.locator(".demo-role"), "Choose who you are"], [page.locator(".hq-nav"), "Reception's sidebar: no owner pages"]], { top: page.locator("body") });
+  const needs = page.locator('section[aria-labelledby="hq-needs"]');
+  await needs.locator(".hq-needs-count").first().filter({ hasNotText: "…" }).waitFor();
+  await page.addStyleTag({ content: ".demo-bar { display: none !important; }" });
+  await page.evaluate(() => document.documentElement.style.setProperty("--demo-bar-h", "0px"));
+  await snap("front-desk", [[needs, "What needs doing"], [page.locator('section[aria-labelledby="hq-quick"]'), "The pages used most"]], { top: page.locator("body") });
+}, { role: "admin", bar: true });
+
+await visit("desktop", async (page, snap) => {
+  await page.goto(`${BASE}/dashboard`);
+  const own = page.locator('section[aria-labelledby="hq-quick"]');
+  await own.waitFor();
+  await snap("therapist-home", [[own, "Your own pages"], [page.locator(".hq-nav"), "A short sidebar: only what a therapist does"]], { top: page.locator("body") });
+}, { role: "therapist" });
+
 await visit("phone", async (page, snap) => {
   // The seeded patient whose time went while she paid: her payment was kept.
   await page.goto(`${BASE}/`);
   // The demo saves itself after the first change, so make one, then read the link she was emailed.
   await page.evaluate(() => fetch("/api/manage/start", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: "nobody@example.com" }) }));
-  await page.waitForFunction(() => !!localStorage.getItem("northbank-demo:v5"));
-  const token = await page.evaluate(() => JSON.parse(localStorage.getItem("northbank-demo:v5") ?? "{}").rebooks?.[0]?.token);
+  await page.waitForFunction((k) => !!localStorage.getItem(k), STORE);
+  const token = await page.evaluate((k) => JSON.parse(localStorage.getItem(k) ?? "{}").rebooks?.[0]?.token, STORE);
   if (!token) return problems.push("rebook: no seeded rebook to photograph");
   await page.goto(`${BASE}/rebook/${token}`);
   await page.locator("button.slot").first().waitFor();

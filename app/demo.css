@@ -532,3 +532,204 @@
     flex-basis: 100%;
   }
 }
+
+/* ---------- the dashboard (HQ shell, components/dashboard/hq.tsx) ---------- */
+
+/* The HQ sidebar replaces the demo's, so no room is kept for it. */
+body:has(.hq) {
+  padding-left: 0;
+}
+/* The demo bar stays in view above the shell; the shell's sticky sidebar and top bar sit under it.
+   --demo-bar-h is its measured height (demo/DemoBar.tsx). */
+.demo-bar.is-dashboard {
+  position: sticky;
+  top: 0;
+  z-index: 32;
+}
+.demo-bar.is-dashboard .demo-bar-inner {
+  max-width: none;
+  padding-left: var(--space-5);
+  padding-right: var(--space-5);
+}
+.hq .hq-sidebar {
+  top: var(--demo-bar-h, 0px);
+  height: calc(100vh - var(--demo-bar-h, 0px));
+}
+.hq .hq-topbar {
+  top: var(--demo-bar-h, 0px);
+}
+.hq {
+  min-height: calc(100vh - var(--demo-bar-h, 0px));
+}
+
+/* "Viewing as": three roles, one pressed. */
+.demo-role {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  flex: none;
+}
+.demo-role-label {
+  color: rgba(255, 255, 255, 0.8);
+  font-weight: var(--weight-semibold);
+  white-space: nowrap;
+}
+.demo-role-options {
+  display: inline-flex;
+  padding: 3px;
+  gap: 2px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+}
+.demo-role-option {
+  min-height: 30px;
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: #fff;
+  font: inherit;
+  font-weight: var(--weight-semibold);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.demo-role-option:hover {
+  background: rgba(255, 255, 255, 0.14);
+}
+.demo-role-option[aria-pressed="true"] {
+  background: #fff;
+  color: var(--color-ink);
+}
+.demo-role-option:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 2px;
+}
+
+/* The "Try this" card, inside the shell: a card above the page rather than a band across the screen. */
+.hq .demo-hint {
+  max-width: var(--page-max);
+  margin: 0 0 20px;
+  border: 1px solid rgb(var(--hq-accent) / 0.25);
+  border-radius: 16px;
+  background: rgb(var(--hq-accent) / 0.07);
+}
+.hq .demo-hint-inner {
+  max-width: none;
+  padding: 12px 16px;
+}
+.hq .demo-hint-tag {
+  background: rgb(var(--hq-accent));
+  color: rgb(var(--hq-on-accent));
+}
+.hq .demo-hint-title {
+  color: rgb(var(--hq-ink));
+}
+.hq .demo-hint-text {
+  color: rgb(var(--hq-muted));
+}
+.hq .demo-hint-fill {
+  border-color: rgb(var(--hq-accent));
+  background: rgb(var(--hq-surface));
+  color: rgb(var(--hq-accent));
+}
+.hq .demo-hint-fill:hover {
+  background: rgb(var(--hq-accent));
+  color: rgb(var(--hq-on-accent));
+}
+.hq .demo-hint-next {
+  color: rgb(var(--hq-accent));
+}
+.hq .demo-hint-close {
+  color: rgb(var(--hq-ink));
+}
+
+/* The sidebar's foot: the patient pages and the portfolio, under the menu with your name. */
+.hq-foot {
+  display: grid;
+  gap: 2px;
+  margin-top: 8px;
+  padding: 8px 4px 0;
+  border-top: 1px solid rgb(var(--hq-line));
+}
+.hq-foot-link {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0 8px;
+  border-radius: 8px;
+  color: rgb(var(--hq-muted));
+  font-size: 12.5px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.hq-foot-link:hover {
+  background: rgb(var(--hq-subtle));
+  color: rgb(var(--hq-ink));
+  text-decoration: none;
+}
+.hq-menu-note {
+  margin: 4px 8px 8px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: rgb(var(--hq-subtle));
+  color: rgb(var(--hq-ink));
+  font-size: 12px;
+  line-height: 1.45;
+}
+/* Phones: the way back to the portfolio in the top bar, as the sidebar is a drawer. */
+.hq-bar-extra {
+  display: none;
+}
+.hq-bar-portfolio {
+  color: rgb(var(--hq-muted));
+  white-space: nowrap;
+}
+@media (max-width: 1023px) {
+  .hq-bar-extra {
+    display: block;
+  }
+  /* The drawer and its backdrop cover the demo bar too. */
+  .hq .hq-sidebar {
+    top: 0;
+    height: auto;
+    z-index: 60;
+  }
+  .hq.is-drawer-open .hq-scrim {
+    z-index: 55;
+  }
+}
+
+/* Phones: "Viewing as" gets its own row under the bar's links, full width. */
+@media (max-width: 760px) {
+  .demo-bar.is-dashboard .demo-bar-inner {
+    flex-wrap: wrap;
+    padding: 6px var(--space-4) 8px;
+    row-gap: 6px;
+  }
+  .demo-bar.is-dashboard .demo-bar-text {
+    order: 1;
+  }
+  .demo-bar.is-dashboard .demo-bar-links {
+    order: 2;
+  }
+  .demo-bar.is-dashboard .demo-role {
+    order: 3;
+    flex-basis: 100%;
+    justify-content: space-between;
+  }
+  .demo-bar.is-dashboard .demo-role-options {
+    flex: 1;
+    max-width: 320px;
+  }
+  .demo-bar.is-dashboard .demo-role-option {
+    flex: 1;
+  }
+  .demo-bar.is-dashboard .demo-bar-text strong {
+    display: inline;
+  }
+}
+/* The dashboard has no demo Menu (HQ has its own), so Reset stays in the bar at every size. */
+.demo-bar.is-dashboard .demo-bar-reset {
+  display: inline;
+}

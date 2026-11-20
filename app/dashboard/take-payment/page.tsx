@@ -342,9 +342,6 @@ function TakePayment() {
               <button className="btn btn-primary" type="button" onClick={again}>
                 Take another payment
               </button>
-              <a className="btn btn-secondary" href="/dashboard">
-                Back to the dashboard
-              </a>
             </div>
           </div>
         )}

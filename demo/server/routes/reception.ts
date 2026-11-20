@@ -8,8 +8,10 @@ import { cancelAppointment, getAppointment, liveAppointments } from "../diary";
 import { cancelBooking, factsFor, mail, moveBooking, rebookChoose, rebookRefund, recordForAppointment } from "../flows";
 import { charge, entryFor, refundUpTo } from "../stripe";
 import { fail, ok, route } from "../router";
+import { currentRole, staffLabel } from "../../roles";
 
-const BY = "Demo Owner (Owner)";
+/** Who did it, for the audit log and notes: whoever the demo is signed in as (production: staffLabel). */
+const by = () => staffLabel(currentRole());
 const plain = (n?: string) => (n ?? "").replace(/^\d+\.\s*/, "");
 
 function bookingRow(db: Db, b: BookingRecord) {
@@ -58,7 +60,7 @@ route("POST", "/api/admin/action", (db, now, req) => {
 
   if (action === "cancel_refund" || action === "cancel_keep" || action === "cancel_late_fee") {
     if (b.status === "cancelled") return fail(409, { error: "Already cancelled." });
-    const r = cancelBooking(db, now, b, "clinic", action === "cancel_refund" ? "refund" : action === "cancel_keep" ? "keep" : "charge_full", BY);
+    const r = cancelBooking(db, now, b, "clinic", action === "cancel_refund" ? "refund" : action === "cancel_keep" ? "keep" : "charge_full", by());
     const message = r.refundedMinor ? `Cancelled and refunded ${euro(r.refundedMinor)}.` : r.lateFeeMinor ? `Cancelled; late fee of ${euro(r.lateFeeMinor)} charged.` : "Cancelled, nothing refunded.";
     return ok({ ok: true, message });
   }
@@ -68,10 +70,10 @@ route("POST", "/api/admin/action", (db, now, req) => {
     if (net <= 0) return fail(409, { error: "Nothing left to refund." });
     const want = amountMinor ?? net;
     if (want > net) return fail(409, { error: `You can refund at most ${euro(net)} on this booking.` });
-    const refunded = refundUpTo(db, now, b, want, `Refunded by the clinic: ${reason ?? ""}`.trim(), BY);
-    getAppointment(db, b.appointmentId)?.notes.push(`${refunded < net ? "Part refund" : "Refund"} of ${euro(refunded)} by ${BY}. Reason: ${reason ?? ""}`);
+    const refunded = refundUpTo(db, now, b, want, `Refunded by the clinic: ${reason ?? ""}`.trim(), by());
+    getAppointment(db, b.appointmentId)?.notes.push(`${refunded < net ? "Part refund" : "Refund"} of ${euro(refunded)} by ${by()}. Reason: ${reason ?? ""}`);
     if (b.patientEmail) mail(db, now, b.patientEmail, "refund", { ...factsFor(b), amount: euro(refunded) });
-    audit(db, now, { actor: "reception", by: BY, action: "refund", appointmentId: b.appointmentId, amountMinor: refunded });
+    audit(db, now, { actor: "reception", by: by(), action: "refund", appointmentId: b.appointmentId, amountMinor: refunded });
     return ok({ ok: true, message: `Refunded ${euro(refunded)}.`, amountMinor: refunded });
   }
 
@@ -81,7 +83,7 @@ route("POST", "/api/admin/action", (db, now, req) => {
     const pi = charge(db, now, { practitionerId: b.practitionerId, amountMinor, description: "Extra treatment", patientId: b.clinikoPatientId, card });
     b.payments.push(entryFor(pi, "extra", reason));
     if (b.patientEmail) mail(db, now, b.patientEmail, "extra_charge", { ...factsFor(b), amount: euro(amountMinor), extra: reason });
-    audit(db, now, { actor: "reception", by: BY, action: "charge.extra", appointmentId: b.appointmentId, amountMinor });
+    audit(db, now, { actor: "reception", by: by(), action: "charge.extra", appointmentId: b.appointmentId, amountMinor });
     return ok({ ok: true, message: `Charged ${euro(amountMinor)} for ${reason}.`, amountMinor });
   }
 
@@ -95,14 +97,14 @@ route("POST", "/api/admin/action", (db, now, req) => {
   const pi = charge(db, now, { practitionerId: b.practitionerId, amountMinor: owed, description: kind === "no_show" ? "Missed appointment" : "Balance", patientId: b.clinikoPatientId, card });
   b.payments.push(entryFor(pi, kind));
   if (b.patientEmail) mail(db, now, b.patientEmail, kind === "no_show" ? "no_show" : "balance", { ...factsFor(b), amount: euro(owed) });
-  audit(db, now, { actor: "reception", by: BY, action: `charge.${kind}`, appointmentId: b.appointmentId, amountMinor: owed });
+  audit(db, now, { actor: "reception", by: by(), action: `charge.${kind}`, appointmentId: b.appointmentId, amountMinor: owed });
   return ok({ ok: true, message: `Charged ${euro(owed)}.`, amountMinor: owed });
 });
 
 route("GET", "/api/admin/flags", (db) => ok({ onlineBooking: { enabled: db.flags.onlineBooking, source: "dashboard", reason: db.flags.reason }, canRedirect: false }));
 route("POST", "/api/admin/flags", (db, now, req) => {
   db.flags = { onlineBooking: !!req.body?.enabled, reason: req.body?.reason };
-  audit(db, now, { actor: "reception", by: BY, action: "flag.online_booking", note: db.flags.onlineBooking ? "Online booking on" : `Online booking paused${db.flags.reason ? `: ${db.flags.reason}` : ""}` });
+  audit(db, now, { actor: "reception", by: by(), action: "flag.online_booking", note: db.flags.onlineBooking ? "Online booking on" : `Online booking paused${db.flags.reason ? `: ${db.flags.reason}` : ""}` });
   return ok({ onlineBooking: { enabled: db.flags.onlineBooking, source: "dashboard", reason: db.flags.reason, changedAt: new Date(now).toISOString() }, canRedirect: false });
 });
 
@@ -138,7 +140,7 @@ route("POST", "/api/admin/pay-links", (db, now, req) => {
   if (!l || l.status !== "open") return fail(409, { error: "That link has already closed." });
   l.status = "cancelled";
   db.holds = db.holds.filter((h) => h.owner !== `paylink:${l.id}`);
-  audit(db, now, { actor: "reception", by: BY, action: "pay_link.cancelled" });
+  audit(db, now, { actor: "reception", by: by(), action: "pay_link.cancelled" });
   return ok({ ok: true });
 });
 
@@ -173,7 +175,7 @@ route("GET", "/api/admin/appointments", (db, now, req) => {
         hub: rec && paidOnline(rec) ? { netPaidMinor: netPaidMinor(rec), voucherMinor: 0, owedMinor: Math.max(0, priceMinor(t.id) - feeNetPaidMinor(rec)) } : null,
       };
     });
-  audit(db, now, { actor: "reception", by: BY, action: "appointments.list" });
+  audit(db, now, { actor: "reception", by: by(), action: "appointments.list" });
   return ok({ patient: { id: pid, name: `${patient.first_name} ${patient.last_name}`, email: patient.email }, hasSavedCard: !!db.savedCards[pid], appointments: rows });
 });
 
@@ -191,9 +193,9 @@ route("POST", "/api/admin/appointments", (db, now, req) => {
   const record = recordForAppointment(db, now, appt.id)!;
   if (body.action === "cancel") {
     if (paidOnline(record)) return fail(409, { error: "This one was paid through the Hub: use Cancel & refund, Cancel, keep payment or Late cancel.", code: "paid" });
-    cancelAppointment(db, now, appt.id, `Cancelled by ${BY}`);
+    cancelAppointment(db, now, appt.id, `Cancelled by ${by()}`);
     if (db.bookings[appt.id]) Object.assign(db.bookings[appt.id], { status: "cancelled", cancelledBy: "clinic", cancelledAt: new Date(now).toISOString() });
-    audit(db, now, { actor: "reception", by: BY, action: "appointments.cancel", appointmentId: appt.id });
+    audit(db, now, { actor: "reception", by: by(), action: "appointments.cancel", appointmentId: appt.id });
     return ok({ ok: true, message: `Cancelled ${plain(record.appointmentTypeName)} on ${formatDublin(record.startsAtISO)}.` });
   }
   if (new Date(body.startsAtISO).getTime() < now) return fail(400, { error: "Pick a time in the future." });
@@ -221,7 +223,7 @@ route("POST", "/api/admin/patient-lookup", (db, now, req) => {
     const p = db.patients.find((x) => x.id === String(req.body.id));
     if (!p) return fail(404, { error: "Patient not found." });
     const { last, next } = lastAndNext(db, now, p.id);
-    audit(db, now, { actor: "reception", by: BY, action: "patient.lookup.open" });
+    audit(db, now, { actor: "reception", by: by(), action: "patient.lookup.open" });
     return ok({
       patient: { firstName: p.first_name, lastName: p.last_name, email: p.email, phone: p.phone, dateOfBirth: p.date_of_birth ?? "", address: p.address_1 ?? "", county: p.state ?? "", eircode: p.post_code ?? "", gpName: p.gp_name ?? "" },
       last, next, suggestedKind: suggestedKind(last?.startsAtISO, now),
@@ -235,7 +237,7 @@ route("POST", "/api/admin/patient-lookup", (db, now, req) => {
       : q.kind === "email" ? p.email.toLowerCase() === q.email
       : p.last_name.toLowerCase().includes(q.last.toLowerCase()) && (!q.first || p.first_name.toLowerCase().includes(q.first.toLowerCase())),
   ).filter((p) => p.last_name !== "Patient" || p.first_name !== "Walk-in");
-  audit(db, now, { actor: "reception", by: BY, action: "patient.lookup.search" });
+  audit(db, now, { actor: "reception", by: by(), action: "patient.lookup.search" });
   return ok({
     results: found.slice(0, 8).map((p) => ({ id: p.id, name: `${p.first_name} ${p.last_name}`, dateOfBirth: p.date_of_birth, ...lastAndNext(db, now, p.id) })),
     more: found.length > 8,

@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Notice } from "@/components/Brand";
+import { DashLink } from "@/components/dashboard/hq";
 import PatientLookup, { type ChosenPatient } from "@/components/booking/PatientLookup";
 import { PATIENT_KIND_OPTIONS, typesFor, type PatientKind } from "@/core/patient-kind";
 import { DAY_PARTS, MAX_ENTRY_DAYS } from "@/core/waitlist";
@@ -317,7 +318,7 @@ export default function WaitlistAdd({ canLookup, smsAvailable, onAdded, onClose 
               )}
               {open && (
                 <p>
-                  <a href="/dashboard/book">Book a patient in</a>, or change the days or times if none of these suit them.
+                  <DashLink href="/dashboard/book">Book a patient in</DashLink>, or change the days or times if none of these suit them.
                 </p>
               )}
             </Notice>

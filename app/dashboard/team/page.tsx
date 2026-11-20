@@ -37,7 +37,7 @@ const ROLE_HELP: Record<Role, string> = {
 
 export default function TeamPage() {
   return (
-    <StaffGate permission="staff:manage" title="Team">
+    <StaffGate permission="staff:manage" title="People & access">
       {() => <Team />}
     </StaffGate>
   );
@@ -85,10 +85,10 @@ function Team() {
 
   const canTouch = (r: Row) => me && r.id !== me.id && (me.role === "owner" || (r.role !== "owner" && r.role !== "superadmin"));
   const assignable = ROLES.filter((r) => me?.role === "owner" || (r !== "owner" && r !== "superadmin"));
-  const practitionerName = (id: string | null) => practitioners.find((p) => p.id === id)?.name ?? (id ? `Cliniko ID ${id}` : "");
+  const practitionerName = (id: string | null) => practitioners.find((p) => p.id === id)?.name ?? (id ? "Therapist" : "");
 
   return (
-    <DashboardShell title="Team" lede="Everyone who can sign in to the dashboard. Changes take effect straight away, and every change is logged.">
+    <DashboardShell title="People & access" lede="Everyone who can sign in to the dashboard. Changes take effect straight away, and every change is logged.">
       <div className="stack-5">
         {error && (
           <Notice tone="error">

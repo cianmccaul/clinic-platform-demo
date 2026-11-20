@@ -3,7 +3,8 @@
 import { useEffect, useState } from "react";
 import { Notice, SiteHeader } from "@/components/Brand";
 import GuideView from "@/components/guides/GuideView";
-import { BackToDashboard, StaffGate } from "@/components/dashboard/staff";
+import { StaffGate } from "@/components/dashboard/staff";
+import { DashLink, useDashHref } from "@/components/dashboard/hq";
 import type { Guide, ResolvedShot } from "@/core/guides/types";
 import { appUrl } from "@/core/site-urls";
 
@@ -20,6 +21,7 @@ export default function StaffGuidePage({ params }: { params: { slug: string } })
 }
 
 function StaffGuide({ slug }: { slug: string }) {
+  const dash = useDashHref();
   const [data, setData] = useState<{ guide: Guide; shots: Record<string, ResolvedShot> } | null>(null);
   const [error, setError] = useState<string | null>(null);
   useEffect(() => {
@@ -37,21 +39,20 @@ function StaffGuide({ slug }: { slug: string }) {
     <>
       <SiteHeader variant="staff" />
       <main id="main" className="page page-narrow">
-        <BackToDashboard />
         {!data && (
           <div className="page-intro">
             <h1>Guide</h1>
           </div>
         )}
         {error && (
-          <Notice tone="error" actions={<a className="btn btn-secondary" href="/dashboard/help">Back to the help centre</a>}>
+          <Notice tone="error" actions={<DashLink className="btn btn-secondary" href="/dashboard/help">All guides</DashLink>}>
             <p>{error}</p>
           </Notice>
         )}
         {!error && !data && <p className="secondary">Loading…</p>}
         {data && (
           <>
-            <GuideView guide={data.guide} shots={data.shots} back={{ href: "/dashboard/help", label: "Back to the help centre" }} book={BOOK} />
+            <GuideView guide={data.guide} shots={data.shots} back={{ href: dash("/dashboard/help"), label: "All guides" }} book={BOOK} />
             <ScrollToHash />
           </>
         )}

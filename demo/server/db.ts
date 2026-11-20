@@ -194,8 +194,28 @@ export type Voucher = {
 };
 export type AuditEvent = { at: string; actor: "patient" | "reception" | "system"; by?: string; action: string; appointmentId?: string; amountMinor?: number; note?: string };
 
+/** A call message the answering service took (production: emailed in, lib/messages.ts). */
+export type CallMessage = {
+  id: string;
+  receivedAt: string;
+  takenAt: string | null;
+  forLine: string | null;
+  callerName: string | null;
+  phone: string | null;
+  email: string | null;
+  company: string | null;
+  reference: string | null;
+  message: string;
+  takenBy: string | null;
+  parsed: boolean;
+  attachmentNames: string[];
+  doneAt: string | null;
+  doneByName: string | null;
+  note: string | null;
+};
+
 export type Db = {
-  version: 5;
+  version: 6;
   seededFor: string;
   seq: number;
   patients: Patient[];
@@ -218,14 +238,15 @@ export type Db = {
   processedEvents: string[];
   outbox: OutboxEmail[];
   vouchers: Voucher[];
+  messages: CallMessage[];
   audit: AuditEvent[];
   flags: { onlineBooking: boolean; reason?: string };
 };
 
 export function emptyDb(day: string): Db {
   return {
-    version: 5, seededFor: day, seq: 1000, patients: [], appointments: [], bookings: {}, payments: [], refunds: [], sessions: [], outcomes: {},
-    holds: [], savedCards: {}, rebooks: [], payLinks: [], waitlist: [], visitPayments: [], invoices: [], codes: [], tokens: [], processedEvents: [], outbox: [], vouchers: [], audit: [],
+    version: 6, seededFor: day, seq: 1000, patients: [], appointments: [], bookings: {}, payments: [], refunds: [], sessions: [], outcomes: {},
+    holds: [], savedCards: {}, rebooks: [], payLinks: [], waitlist: [], visitPayments: [], invoices: [], codes: [], tokens: [], processedEvents: [], outbox: [], vouchers: [], messages: [], audit: [],
     flags: { onlineBooking: true },
   };
 }

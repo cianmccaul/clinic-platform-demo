@@ -6,7 +6,6 @@ import { parseEuroToMinor } from "@/core/refunds";
 import AdminControls from "@/components/AdminControls";
 import PayLinks from "@/components/PayLinks";
 import { Notice, SiteHeader } from "@/components/Brand";
-import { BackToDashboard } from "@/components/dashboard/BackToDashboard";
 
 /**
  * Reception: see who has paid what for online bookings, and charge
@@ -353,7 +352,6 @@ export default function BookingsAdmin({ mode }: { mode: "session" | "key" }) {
     <>
     {!session && <SiteHeader variant="staff" />}
     <main id="main" className="page">
-      {session && <BackToDashboard />}
       <div className="page-intro">
         <h1>Online bookings</h1>
         <p className="lede">Payments, cancellations and no-shows for bookings made online. Every action is logged.</p>

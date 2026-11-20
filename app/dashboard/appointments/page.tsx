@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Notice } from "@/components/Brand";
 import { DashboardShell, StaffGate } from "@/components/dashboard/staff";
+import { DashLink } from "@/components/dashboard/hq";
 import { TimePicker } from "@/components/TimePicker";
 import { euro, formatDublin } from "@/core/policy";
 import { dayLong, whenLong, whenShort } from "@/core/format";
@@ -247,9 +248,9 @@ function Appointments() {
               <button className="btn btn-secondary" onClick={() => setChosen(null)}>
                 Back to the results
               </button>
-              <a className="btn btn-secondary" href="/dashboard/book">
+              <DashLink className="btn btn-secondary" href="/dashboard/book">
                 Book a new appointment
-              </a>
+              </DashLink>
             </p>
             {chosen.appointments.length === 0 && <p className="secondary">Nothing booked from today on.</p>}
             {chosen.appointments.map((a) => {

@@ -19,7 +19,8 @@ test("REQ-AUTH-002 therapists can't touch bookings, money or staff; reception ca
   assert.equal(can("admin", "bookings:manage"), true);
   assert.equal(can("admin", "phone-booking"), true);
   assert.equal(can("admin", "staff:manage"), false);
-  assert.equal(can("admin", "timesheets:all"), true, "reception sees everyone's timesheets");
+  assert.equal(can("admin", "timesheets:all"), false, "reception (which can include an outside answering service) sees only their own timesheets");
+  assert.equal(can("owner", "timesheets:all") && can("superadmin", "timesheets:all"), true);
   assert.equal(can("admin", "therapists:payments-setup"), false);
   assert.equal(can("owner", "staff:manage"), true);
   assert.equal(can("superadmin", "staff:manage"), true);

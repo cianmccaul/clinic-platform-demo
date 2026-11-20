@@ -149,7 +149,7 @@ function Tasks() {
   const carried = [...byBand.today, ...byBand.week].filter((t) => t.createdAt.slice(0, 10) < data.monday && !t.repeating);
 
   return (
-    <DashboardShell title="Tasks" lede="Your list for the week. Tick things off and watch the clinic tree grow.">
+    <DashboardShell bare title="Tasks" lede="Your list for the week. Tick things off and watch the clinic tree grow.">
       <div className="tasks-layout">
         <div className="stack-5 tasks-main">
           {error && (

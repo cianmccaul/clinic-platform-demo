@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Notice } from "@/components/Brand";
 import { DashboardShell, StaffGate } from "@/components/dashboard/staff";
+import { DashLink } from "@/components/dashboard/hq";
 import { euroText } from "@/core/hub-invoice";
 
 /**
@@ -98,8 +99,8 @@ function Invoices() {
         {data && !data.on && (
           <Notice title="Hub invoices aren't switched on yet">
             <p>
-              Until they are, keep invoicing online and payment-link bookings in Cliniko from <a href="/dashboard/uninvoiced">Not invoiced yet</a>. To switch them on, set HUB_INVOICES_START in Vercel to the first day (for example 2026-11-02) and redeploy. Payments from that
-              day get a Hub invoice; earlier ones stay with Cliniko.
+              Until they are, keep invoicing online and payment-link bookings in Cliniko from <DashLink href="/dashboard/uninvoiced">Not invoiced yet</DashLink>. How to switch them on is in{" "}
+              <DashLink href="/dashboard/help/if-the-dashboard-is-down">the guide</DashLink>.
             </p>
           </Notice>
         )}

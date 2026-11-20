@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { Notice } from "@/components/Brand";
 import { GuideList } from "@/components/guides/GuideView";
 import { DashboardShell, StaffGate } from "@/components/dashboard/staff";
+import { DashLink, useDashHref } from "@/components/dashboard/hq";
 
 type Group = { audience: string; label: string; guides: { slug: string; title: string; summary: string }[] };
 
@@ -25,6 +26,7 @@ export default function StaffHelpPage() {
 }
 
 function GuideIndex() {
+  const dash = useDashHref();
   const [groups, setGroups] = useState<Group[] | null>(null);
   const [limited, setLimited] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -51,7 +53,7 @@ function GuideIndex() {
       {limited && (
         <Notice tone="warning" title="More of the help centre after Face ID">
           <p>
-            You signed in with an emailed code. Set up Face ID or fingerprint on the <a href="/dashboard">dashboard home</a> to see the guides for your
+            You signed in with an emailed code. Set up Face ID or fingerprint on the <DashLink href="/dashboard">dashboard home</DashLink> to see the guides for your
             role.
           </p>
         </Notice>
@@ -59,7 +61,7 @@ function GuideIndex() {
       {groups.map((g) => (
         <section key={g.audience} className="stack-3" aria-labelledby={`g-${g.audience}`}>
           <h2 id={`g-${g.audience}`}>{g.label}</h2>
-          <GuideList guides={g.guides} hrefFor={(slug) => `/dashboard/help/${slug}`} />
+          <GuideList guides={g.guides} hrefFor={(slug) => dash(`/dashboard/help/${slug}`)} />
         </section>
       ))}
     </div>

@@ -135,3 +135,48 @@ test("REQ-KPI2-005 free time ahead, and the whole report reads without gaps", ()
   assert.ok(r.heat.headline.length > 10);
   assert.ok(r.cards.every((c) => c.meaning && c.confidence.text));
 });
+
+// The HQ changes (17 Nov 2026): weeks before the move to Cliniko never count, "usual" is a range, no automatic target.
+function steadyWeeks(lastMonday: string, weeks: number, perDay: number) {
+  const appts: Appt[] = [];
+  for (let w = 0; w < weeks; w++) {
+    const mon = addDays(lastMonday, -7 * w);
+    for (let d = 0; d < 5; d++) for (let k = 0; k < perDay; k++) appts.push(appt(addDays(mon, d), `${String(9 + k).padStart(2, "0")}:00`, { patientId: `p${w}-${d}-${k}` }));
+  }
+  return appts;
+}
+
+test("HQ: weeks before the Cliniko go-live never make a baseline; under 4 full weeks says so", () => {
+  const now = Date.parse("2026-11-17T10:00:00Z"); // Tue; last full week is Mon 9 Nov
+  const input: KpiInput = { nowMs: now, appts: steadyWeeks("2026-11-09", 13, 5), availabilities: av, unavailable: [], extra: [] };
+  // Go-live 19 Oct: weeks of 19 Oct, 26 Oct and 2 Nov come before last week, so only 3 to compare with.
+  const r = buildReport(input, { historyFrom: "2026-10-19" });
+  for (const c of [r.northStar, ...r.cards.filter((c) => c.id !== "revenue")]) assert.equal(c.change.text, "Not enough history yet", c.id);
+  assert.equal(r.historyWeeks, 4);
+  assert.ok(r.northStar.spark.slice(0, 9).every((v) => v === null), "no weeks from before the move in the trend");
+  assert.ok(r.notes.some((n) => /Comparisons start once there are 4/.test(n)));
+  // A week later there are 4: comparisons start.
+  const later = buildReport({ ...input, nowMs: Date.parse("2026-11-24T10:00:00Z"), appts: steadyWeeks("2026-11-16", 13, 5) }, { historyFrom: "2026-10-19" });
+  assert.match(later.cards.find((c) => c.id === "utilisation")!.change.text, /^Usual range \d+%–\d+% \(last 4 weeks\)$|^Usual range around \d+% \(last 4 weeks\)$/);
+});
+
+test("HQ: the usual comparison shows the range it tests against, never just the average", () => {
+  const now = Date.parse("2026-11-17T10:00:00Z");
+  const appts = steadyWeeks("2026-11-02", 12, 2).concat(steadyWeeks("2026-11-09", 1, 6)); // a much busier last week
+  const r = buildReport({ nowMs: now, appts, availabilities: av, unavailable: [], extra: [] }, { historyFrom: "2026-08-17" });
+  const util = r.cards.find((c) => c.id === "utilisation")!;
+  assert.equal(util.change.dir, "up");
+  assert.match(util.change.text, /^Above the usual (around )?\d+%(–\d+%)? \(last 8 weeks\)$/);
+  assert.ok(!/About usual/.test(JSON.stringify(r)));
+});
+
+test("HQ: no automatic target; an owner's target still works", () => {
+  const input: KpiInput = { nowMs: Date.parse("2026-11-17T10:00:00Z"), appts: steadyWeeks("2026-11-09", 6, 4), availabilities: av, unavailable: [], extra: [] };
+  const none = buildReport(input);
+  const rev = none.cards.find((c) => c.id === "revenue")!;
+  assert.equal(rev.change.text, "No target set");
+  assert.equal(rev.bullet, undefined);
+  assert.equal(none.month.targetMinor, 0);
+  const set = buildReport(input, { targetMinor: 1_000_000 }).cards.find((c) => c.id === "revenue")!;
+  assert.match(set.change.text, /of the €10,000 target so far$/);
+});

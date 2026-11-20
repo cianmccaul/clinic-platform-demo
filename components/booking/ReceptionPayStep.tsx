@@ -3,6 +3,7 @@
 import type { PatientKind } from "@/core/patient-kind";
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { Avatar, Icon, Notice } from "@/components/Brand";
+import { DashA } from "@/components/dashboard/hq";
 import { EXTRAS_SENTENCE, POLICY_SENTENCE, PRIVACY_CONSENT_TEXT, euro } from "@/core/policy";
 import { checkoutLineItem, eur, timeShort, whenShort } from "@/core/format";
 import { phoneCardScript } from "@/core/phone-booking";
@@ -392,17 +393,13 @@ export default function ReceptionPayStep({
           </div>
         </div>
         <div className="actions">
-          <a className="btn btn-primary" href={adminKey ? "/admin/book" : "/dashboard/book"}>
+          <DashA className="btn btn-primary" href={adminKey ? "/admin/book" : "/dashboard/book"}>
             Book another patient
-          </a>
-          {ownOnly ? (
-            <a className="btn btn-secondary" href="/dashboard">
-              Back to the dashboard
-            </a>
-          ) : (
-            <a className="btn btn-secondary" href={adminKey ? "/admin/bookings" : "/dashboard/bookings"}>
+          </DashA>
+          {!ownOnly && (
+            <DashA className="btn btn-secondary" href={adminKey ? "/admin/bookings" : "/dashboard/bookings"}>
               Online bookings and payment links
-            </a>
+            </DashA>
           )}
         </div>
       </section>
@@ -466,12 +463,12 @@ export default function ReceptionPayStep({
               {busy ? "Sending…" : "Send a payment link instead"}
             </button>
           )}
-          <a className={offerLink ? "btn btn-secondary" : "btn btn-primary"} href={adminKey ? "/admin/book" : "/dashboard/book"}>
+          <DashA className={offerLink ? "btn btn-secondary" : "btn btn-primary"} href={adminKey ? "/admin/book" : "/dashboard/book"}>
             Book another patient
-          </a>
-          <a className="btn btn-secondary" href={adminKey ? "/admin/bookings" : "/dashboard/bookings"}>
+          </DashA>
+          <DashA className="btn btn-secondary" href={adminKey ? "/admin/bookings" : "/dashboard/bookings"}>
             Online bookings and payment links
-          </a>
+          </DashA>
         </div>
       </section>
     );
@@ -490,12 +487,12 @@ export default function ReceptionPayStep({
           </div>
         </div>
         <div className="actions">
-          <a className="btn btn-primary" href={adminKey ? "/admin/book" : "/dashboard/book"}>
+          <DashA className="btn btn-primary" href={adminKey ? "/admin/book" : "/dashboard/book"}>
             Book another patient
-          </a>
-          <a className="btn btn-secondary" href={adminKey ? "/admin/bookings" : "/dashboard/bookings"}>
+          </DashA>
+          <DashA className="btn btn-secondary" href={adminKey ? "/admin/bookings" : "/dashboard/bookings"}>
             Online bookings
-          </a>
+          </DashA>
         </div>
       </section>
     );

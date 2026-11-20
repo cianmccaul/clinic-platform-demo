@@ -48,7 +48,7 @@ export function createVoucher(db: Db, now: number, a: Pick<Voucher, "amountMinor
     id: `v${nextNum(db)}`, code, status: a.status ?? "active", source: a.source, amountMinor: a.amountMinor, purchaseDay, expiresOn: expiryDay(purchaseDay),
     buyerName: a.buyerName, buyerEmail: a.buyerEmail, recipientName: a.recipientName, recipientEmail: a.recipientEmail, message: a.message, sendOn: a.sendOn ?? null, emailedAt: null, events: [],
   };
-  if (v.status === "active") addEvent(db, at, v, { kind: "issued", amountMinor: v.amountMinor, byStaff: a.source === "desk" ? "Joan (Reception)" : null });
+  if (v.status === "active") addEvent(db, at, v, { kind: "issued", amountMinor: v.amountMinor, byStaff: a.source === "desk" ? "Joan Walsh (Reception / admin)" : null });
   db.vouchers.push(v);
   return v;
 }

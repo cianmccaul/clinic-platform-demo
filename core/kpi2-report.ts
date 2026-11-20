@@ -8,6 +8,8 @@
  */
 import {
   BASELINE_WEEKS,
+  CLINIKO_GO_LIVE,
+  MIN_BASELINE_WEEKS,
   MODALITIES,
   MODALITY_LABEL,
   TREND_WEEKS,
@@ -37,6 +39,7 @@ import {
   utilisation,
   weekStats,
   workingDaysLeftInMonth,
+  usualRange,
   type Baseline,
   type KpiInput,
   type Modality,
@@ -81,12 +84,19 @@ export type KpiReport = {
 };
 
 const fmtPct = (r: number | null) => pctText(r);
+export const NOT_ENOUGH_HISTORY = "Not enough history yet";
+/** "€62–€82": the usual range itself, never the average alone, so nobody reads a spread as a level. */
+function rangeText(b: NonNullable<Baseline>, fmt: (n: number) => string) {
+  const [lo, hi] = usualRange(b).map(fmt);
+  return lo === hi ? `around ${lo}` : `${lo}–${hi}`;
+}
 function change(value: number | null, b: Baseline, higherIsBetter: boolean, fmt: (n: number) => string): Card["change"] {
   const dir = movement(value, b);
-  if (dir === "unknown" || !b) return { dir, text: "No comparison yet: not enough past weeks", good: null };
-  if (dir === "normal") return { dir, text: `About usual (${fmt(b.mean)} over our last ${b.n} weeks)`, good: null };
+  if (dir === "unknown" || !b) return { dir: "unknown", text: NOT_ENOUGH_HISTORY, good: null };
+  const weeks = `last ${b.n} weeks`;
+  if (dir === "normal") return { dir, text: `Usual range ${rangeText(b, fmt)} (${weeks})`, good: null };
   const good = (dir === "up") === higherIsBetter;
-  return { dir, text: `${dir === "up" ? "Up" : "Down"} from ${fmt(b.mean)} usual (last ${b.n} weeks)`, good };
+  return { dir, text: `${dir === "up" ? "Above" : "Below"} the usual ${rangeText(b, fmt)} (${weeks})`, good };
 }
 function conf(events: number, what: string): Card["confidence"] {
   const level = confidence(events);
@@ -107,10 +117,12 @@ export const DEFINITIONS: { label: string; text: string }[] = [
   { label: "Missed appointments", text: "Did not arrive, plus cancelled less than 24 hours before, out of the appointments that were due to happen." },
   { label: "New patients", text: "Patients who attended a \"New patient\" appointment in the week." },
   { label: "Active patients", text: "Patients seen in the last 90 days (180 days for massage and acupuncture, which are often maintenance)." },
-  { label: "Usual", text: "The average of our previous 8 full weeks. A change inside normal week-to-week variation is called \"about usual\"." },
+  { label: "Usual", text: "The range a week's figure normally falls in, from up to 8 previous full weeks since we moved to Cliniko. It needs at least 4 of those weeks; until then the card says \"Not enough history yet\"." },
+  { label: "Target", text: "Set by an owner for each month. There's no automatic target." },
 ];
 
-export function buildReport(input: KpiInput, opts: { targetMinor?: number | null } = {}): KpiReport {
+export function buildReport(input: KpiInput, opts: { targetMinor?: number | null; historyFrom?: string } = {}): KpiReport {
+  const historyFrom = opts.historyFrom ?? CLINIKO_GO_LIVE;
   const av = buildAvailability(input);
   const today = dublin(input.nowMs).day;
   const thisMonday = mondayOf(today);
@@ -118,11 +130,16 @@ export function buildReport(input: KpiInput, opts: { targetMinor?: number | null
   const lastMonday = mondays[mondays.length - 1];
   const clinicWeeks = mondays.map((m) => weekStats(input, m, { kind: "clinic" }, av));
   const L = clinicWeeks[clinicWeeks.length - 1];
-  const prev = clinicWeeks.slice(-1 - BASELINE_WEEKS, -1).filter((w) => w.booked + w.cancels > 0);
-  const historyWeeks = clinicWeeks.filter((w) => w.booked + w.cancels > 0).length;
-  const spark = (f: (w: WeekStats) => number | null) => clinicWeeks.map((w) => (w.booked + w.cancels > 0 ? f(w) : null));
-  const base = (f: (w: WeekStats) => number | null) => baseline(prev.map(f));
-  const fee = avgFee(L) ?? baseline(prev.map(avgFee))?.mean ?? 0;
+  // Only full weeks in Cliniko count (CLINIKO_GO_LIVE): earlier weeks were partly in the old system.
+  const counts = (i: number) => mondays[i] >= historyFrom && clinicWeeks[i].booked + clinicWeeks[i].cancels > 0;
+  const prev = clinicWeeks.slice(0, -1).filter((_, i) => counts(i)).slice(-BASELINE_WEEKS);
+  const historyWeeks = clinicWeeks.filter((_, i) => counts(i)).length;
+  const spark = (f: (w: WeekStats) => number | null) => clinicWeeks.map((w, i) => (counts(i) ? f(w) : null));
+  const base = (f: (w: WeekStats) => number | null): Baseline => {
+    const b = baseline(prev.map(f));
+    return b && b.n >= MIN_BASELINE_WEEKS ? b : null;
+  };
+  const fee = avgFee(L) ?? base(avgFee)?.mean ?? 0;
   const valuePerBookedHour = L.bookedMin > 0 ? L.valueMinor / (L.bookedMin / 60) : feePerAttendedHour(L) ?? 0;
 
   // ---- North Star
@@ -139,6 +156,7 @@ export function buildReport(input: KpiInput, opts: { targetMinor?: number | null
     driver("Attendance", attendance, (n) => fmtPct(n)),
   ];
   const moved = drivers.filter((x) => x.dir === "up" || x.dir === "down");
+  const compared = drivers.every((x) => x.dir !== "unknown");
   const northStarCard: KpiReport["northStar"] = {
     id: "north-star",
     label: "Value per available clinical hour",
@@ -150,7 +168,7 @@ export function buildReport(input: KpiInput, opts: { targetMinor?: number | null
     meaning:
       ns == null
         ? "Needs therapists' working hours in Cliniko to work out."
-        : `Each hour our therapists were available last week brought in about ${euros(ns)} of care. ${moved.length ? `The biggest mover: ${moved[0].label.toLowerCase()} (${moved[0].value}).` : "Fees, fullness and attendance were all about usual."}`,
+        : `Each hour our therapists were available last week brought in about ${euros(ns)} of care.${moved.length ? ` The biggest mover: ${moved[0].label.toLowerCase()} (${moved[0].value}).` : compared ? " Fees, fullness and attendance were all in their usual range." : ""}`,
     confidence: conf(L.attended, "attended appointments"),
     impactMinor: 0,
     drivers,
@@ -161,11 +179,8 @@ export function buildReport(input: KpiInput, opts: { targetMinor?: number | null
   const nextMonth = addDays(`${today.slice(0, 7)}-28`, 4).slice(0, 7) + "-01";
   const m0 = midnight(monthStart);
   const m1 = midnight(nextMonth);
-  const lastMonthStart = addDays(monthStart, -1).slice(0, 7) + "-01";
-  const lm0 = midnight(lastMonthStart);
   let mtd = 0;
   let futureMinor = 0;
-  let lastMonthValue = 0;
   for (const a of input.appts) {
     if (a.cancelledAt) continue;
     const t = Date.parse(a.startsAt);
@@ -175,12 +190,12 @@ export function buildReport(input: KpiInput, opts: { targetMinor?: number | null
         if (!a.didNotArrive) mtd += price;
       } else futureMinor += price;
     }
-    if (t >= lm0 && t < m0 && !a.didNotArrive) lastMonthValue += price;
   }
-  const attendRate = baseline(prev.map((w) => (w.booked ? w.attended / w.booked : null)))?.mean ?? 0.95;
+  const attendRate = base((w) => (w.booked ? w.attended / w.booked : null))?.mean ?? 0.95;
   const forecast = Math.round(mtd + futureMinor * attendRate);
+  // No automatic target (it was last month + 10%, which a half-moved October made meaningless): owners set it.
   const targetIsDefault = !(opts.targetMinor && opts.targetMinor > 0);
-  const target = targetIsDefault ? Math.round(lastMonthValue * 1.1) : opts.targetMinor!;
+  const target = targetIsDefault ? 0 : opts.targetMinor!;
   const wdLeft = workingDaysLeftInMonth(today);
   const gap = forecast - target;
   const revenueCard: Card = {
@@ -191,17 +206,17 @@ export function buildReport(input: KpiInput, opts: { targetMinor?: number | null
     higherIsBetter: true,
     change:
       target > 0
-        ? { dir: "unknown", text: `${gap >= 0 ? "On track" : "Behind"}: ${Math.round((mtd / target) * 100)}% of the ${euros(target)} target so far${targetIsDefault ? " (last month + 10%, until an owner sets one)" : ""}`, good: gap >= 0 }
-        : { dir: "unknown", text: "No target yet", good: null },
+        ? { dir: "unknown", text: `${gap >= 0 ? "On track" : "Behind"}: ${Math.round((mtd / target) * 100)}% of the ${euros(target)} target so far`, good: gap >= 0 }
+        : { dir: "unknown", text: "No target set", good: null },
     spark: spark((w) => w.valueMinor / 100),
     bullet: target > 0 ? { value: mtd, target, high: forecast, max: Math.max(target, forecast, mtd) * 1.1, valueLabel: `So far ${euros(mtd)}`, targetLabel: `Target ${euros(target)}` } : undefined,
     meaning:
       target > 0
         ? `We're at ${euros(mtd)} of ${euros(target)} with ${wdLeft} working day${wdLeft === 1 ? "" : "s"} left. Bookings already in the diary point to about ${roughEuros(forecast)}, ${gap >= 0 ? `about ${roughEuros(gap)} over target` : `about ${roughEuros(-gap)} short`}.`
-        : `We're at ${euros(mtd)} so far this month.`,
-    action: gap < 0 ? { text: "Fill the empty hours over the next 2 weeks (below) to close the gap.", task: { title: `Fill free slots to close a ${roughEuros(-gap)} gap this month`, size: "M" } } : undefined,
+        : `We're at ${euros(mtd)} so far this month. Bookings already in the diary point to about ${roughEuros(forecast)}.`,
+    action: target > 0 && gap < 0 ? { text: "Fill the empty hours over the next 2 weeks (below) to close the gap.", task: { title: `Fill free slots to close a ${roughEuros(-gap)} gap this month`, size: "M" } } : undefined,
     confidence: { level: "good", text: "Uses Cliniko prices, so discounts and concessions aren't taken off yet." },
-    impactMinor: Math.abs(Math.min(0, gap)),
+    impactMinor: target > 0 ? Math.abs(Math.min(0, gap)) : 0,
   };
 
   // ---- Utilisation, forward-looking
@@ -365,13 +380,15 @@ export function buildReport(input: KpiInput, opts: { targetMinor?: number | null
   const ranked = [utilCard, rebookCard, missedCard, activeCard].filter((c) => c.change.dir === "down" || c.change.dir === "up" || c.impactMinor >= 20_000).sort((a, b) => b.impactMinor - a.impactMinor);
   for (const c of ranked.slice(0, 2)) summary.push(c.meaning);
   const steady = [rebookCard, missedCard].filter((c) => c.change.dir === "normal").map((c) => (c.id === "rebooking" ? "rebooking" : "missed appointments"));
-  if (steady.length) summary.push(`${steady.join(" and ").replace(/^./, (x) => x.toUpperCase())}: about usual.`);
-  if (summary.length === 1 && !ranked.length) summary.push("A steady week: nothing unusual.");
+  if (steady.length) summary.push(`${steady.join(" and ").replace(/^./, (x) => x.toUpperCase())}: in the usual range.`);
+  if (summary.length === 1 && !ranked.length && steady.length) summary.push("A steady week: nothing unusual.");
 
   const notes: string[] = [];
   const noHours = therapists.filter((t) => t.booked > 0 && t.availableHours === 0).length;
   if (noHours) notes.push(`${noHours} therapist${noHours === 1 ? " has" : "s have"} appointments but no working hours in Cliniko, so they're left out of "how full" and the headline number.`);
-  if (historyWeeks < BASELINE_WEEKS + 1) notes.push(`Cliniko has ${historyWeeks} week${historyWeeks === 1 ? "" : "s"} of appointments so far; comparisons get steadier as weeks build up.`);
+  if (prev.length < MIN_BASELINE_WEEKS)
+    notes.push(`We moved to Cliniko in the week of ${dayShort(historyFrom)}, so there ${prev.length === 1 ? "is 1 full week" : `are ${prev.length} full weeks`} to compare last week with. Comparisons start once there are ${MIN_BASELINE_WEEKS}.`);
+  else if (prev.length < BASELINE_WEEKS) notes.push(`"Usual" is based on the ${prev.length} full weeks since we moved to Cliniko, so it gets steadier as weeks build up.`);
 
   return {
     computedAt: new Date(input.nowMs).toISOString(),

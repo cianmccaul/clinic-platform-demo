@@ -6,6 +6,7 @@
  */
 import { buildReport, type KpiReport } from "@/core/kpi2-report";
 import { type Appt, type Availability, addDays, modalityOf } from "@/core/kpi2";
+import { mondayOf } from "@/core/tasks";
 import { dublinDay } from "@/core/policy";
 import { PRACTITIONERS, practitionerName, priceMinor, typeById } from "./clinic";
 import type { Db } from "./db";
@@ -14,6 +15,12 @@ import { rng } from "./seed";
 
 const HISTORY_WEEKS = 40;
 /** The seed covers 13 days back; before that is made-up history. */
+/**
+ * When the demo clinic "moved to Cliniko": the Monday 7 weeks before this one, every day. Like the real report, only
+ * full weeks since then count towards "usual" (6 of them, so the cards show a usual range, and the report says it's
+ * built on fewer than 8 weeks). The made-up weeks before it still feed the long trends nothing.
+ */
+export const demoGoLive = (today: string) => addDays(mondayOf(today), -7 * 7);
 const SEEDED_DAYS_BACK = 13;
 
 const hm = (s: string) => Number(s.slice(0, 2)) * 60 + Number(s.slice(3, 5));
@@ -93,7 +100,7 @@ export function kpiReport(db: Db, now: number): KpiReport & { practitioners: Rec
       feesMinorByDay[day] = (feesMinorByDay[day] ?? 0) + p.amountMinor - p.refundedMinor;
     }
   }
-  const report = buildReport({ nowMs: now, appts, availabilities, unavailable: [], extra: [], feesMinorByDay }, { targetMinor: db.kpiTargetMinor ?? null });
+  const report = buildReport({ nowMs: now, appts, availabilities, unavailable: [], extra: [], feesMinorByDay }, { targetMinor: db.kpiTargetMinor ?? null, historyFrom: demoGoLive(today) });
   const practitioners: Record<string, string> = {};
   for (const p of PRACTITIONERS) practitioners[p.id] = practitionerName(p.id);
   return { ...report, practitioners, target: { month: today.slice(0, 7), set: db.kpiTargetMinor != null } };

@@ -14,9 +14,12 @@ import { type CheckoutSession, type Db, audit, stripeId } from "../db";
 import { previewVoucher } from "../flows";
 import { refundPayment } from "../stripe";
 import { addEvent, balanceMinor, createVoucher, emailVoucher, findVoucher, today, voucherView } from "../vouchers";
-import { fail, ok, route } from "../router";
+import { NOT_YOUR_ROLE, fail, ok, route } from "../router";
+import { can } from "@/core/roles";
+import { currentRole, staffLabel } from "../../roles";
 
-const BY = "Demo Owner (Owner)";
+/** Who did it, for the audit log and notes: whoever the demo is signed in as (production: staffLabel). */
+const by = () => staffLabel(currentRole());
 const isEmail = (s: unknown): s is string => typeof s === "string" && /^\S+@\S+\.\S+$/.test(s.trim());
 
 // ---- patients
@@ -95,7 +98,7 @@ function overview(db: Db, now: number, period?: string | null) {
   });
   const sixtyDaysAgo = new Date(now - 60 * 86_400_000).toISOString();
   return {
-    today: day, canManage: true, practitioners: PRACTITIONERS.map((p) => ({ id: p.id, name: practitionerName(p.id) })),
+    today: day, canManage: can(currentRole(), "vouchers:manage"), practitioners: PRACTITIONERS.map((p) => ({ id: p.id, name: practitionerName(p.id) })),
     recent: db.vouchers
       .filter((v) => v.status !== "pending" && (v.events[0]?.at ?? "") >= sixtyDaysAgo)
       .sort((a, b) => (b.events[0]?.at ?? "").localeCompare(a.events[0]?.at ?? ""))
@@ -118,6 +121,8 @@ route("GET", "/api/admin/vouchers", (db, now, req) => {
 
 route("POST", "/api/admin/vouchers", (db, now, req) => {
   const b = req.body ?? {};
+  // Refunds and cancelling are for owners (production: vouchers:manage).
+  if ((b.action === "refund" || b.action === "cancel" || b.action === "import") && !can(currentRole(), "vouchers:manage")) return fail(403, { error: NOT_YOUR_ROLE });
   if (b.action === "import") return fail(403, { error: "Bringing vouchers over from another system isn't part of the demo." });
   const v = db.vouchers.find((x) => x.id === b.id);
   if (!v) return fail(404, { error: "That voucher isn't here any more." });
@@ -129,16 +134,16 @@ route("POST", "/api/admin/vouchers", (db, now, req) => {
     const refusal = useRefusal({ status: v.status, expiresOn: v.expiresOn, balanceMinor: left }, amount, today(now));
     if (refusal) return fail(409, { error: refusal });
     if (!practitionerById(String(b.practitionerId))) return fail(400, { error: "Choose the therapist." });
-    addEvent(db, now, v, { kind: "redeemed", amountMinor: -amount, practitionerId: String(b.practitionerId), treatmentDay: typeof b.treatmentDay === "string" ? b.treatmentDay : today(now), byStaff: BY, note: typeof b.note === "string" ? b.note : "" });
-    audit(db, now, { actor: "reception", by: BY, action: "voucher.used", amountMinor: amount });
+    addEvent(db, now, v, { kind: "redeemed", amountMinor: -amount, practitionerId: String(b.practitionerId), treatmentDay: typeof b.treatmentDay === "string" ? b.treatmentDay : today(now), byStaff: by(), note: typeof b.note === "string" ? b.note : "" });
+    audit(db, now, { actor: "reception", by: by(), action: "voucher.used", amountMinor: amount });
     return done();
   }
   if (b.action === "undo") {
     const e = v.events.find((x) => x.id === b.eventId);
     const refusal = undoRefusal(e, v.events.some((x) => x.undoOf === b.eventId));
     if (refusal || !e) return fail(409, { error: refusal ?? "That line isn't on this voucher." });
-    addEvent(db, now, v, { kind: "undone", amountMinor: -e.amountMinor, undoOf: e.id, byStaff: BY, note: typeof b.reason === "string" ? b.reason : "" });
-    audit(db, now, { actor: "reception", by: BY, action: "voucher.undone", amountMinor: -e.amountMinor });
+    addEvent(db, now, v, { kind: "undone", amountMinor: -e.amountMinor, undoOf: e.id, byStaff: by(), note: typeof b.reason === "string" ? b.reason : "" });
+    audit(db, now, { actor: "reception", by: by(), action: "voucher.undone", amountMinor: -e.amountMinor });
     return done();
   }
   if (b.action === "email") {
@@ -151,16 +156,16 @@ route("POST", "/api/admin/vouchers", (db, now, req) => {
     const amount = Number(b.amountMinor);
     if (!Number.isInteger(amount) || amount <= 0) return fail(400, { error: "Enter the amount to refund, more than €0." });
     if (amount > left) return fail(409, { error: `Only ${euroText(left)} is left on this voucher.` });
-    if (v.paymentIntentId) refundPayment(db, now, v.paymentIntentId, amount, `Gift voucher refund: ${b.reason ?? ""}`.trim(), BY);
-    addEvent(db, now, v, { kind: "refunded", amountMinor: -amount, byStaff: BY, note: typeof b.reason === "string" ? b.reason : "" });
-    audit(db, now, { actor: "reception", by: BY, action: "voucher.refunded", amountMinor: amount });
+    if (v.paymentIntentId) refundPayment(db, now, v.paymentIntentId, amount, `Gift voucher refund: ${b.reason ?? ""}`.trim(), by());
+    addEvent(db, now, v, { kind: "refunded", amountMinor: -amount, byStaff: by(), note: typeof b.reason === "string" ? b.reason : "" });
+    audit(db, now, { actor: "reception", by: by(), action: "voucher.refunded", amountMinor: amount });
     return done();
   }
   if (b.action === "cancel") {
     if (v.status === "cancelled") return fail(409, { error: "Already cancelled." });
     v.status = "cancelled";
-    addEvent(db, now, v, { kind: "cancelled", amountMinor: 0, byStaff: BY, note: typeof b.reason === "string" ? b.reason : "" });
-    audit(db, now, { actor: "reception", by: BY, action: "voucher.cancelled" });
+    addEvent(db, now, v, { kind: "cancelled", amountMinor: 0, byStaff: by(), note: typeof b.reason === "string" ? b.reason : "" });
+    audit(db, now, { actor: "reception", by: by(), action: "voucher.cancelled" });
     return done();
   }
   return fail(400, { error: `That isn't something the dashboard can do with a voucher. Call ${CLINIC_PHONE}.` });

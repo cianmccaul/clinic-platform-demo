@@ -38,6 +38,8 @@ if (typeof window !== "undefined" && !window.__demoFetch) {
       (method === "GET"
         ? { status: 404, json: { error: "This part of the system isn't in the demo." } }
         : { status: 403, json: { error: "Changes on this page aren't part of the demo; it's here to look at. Bookings, appointments, phone bookings, payments and the waitlist all work." } });
+    // A change was saved: the dashboard's sidebar counts (clashes, open messages) look again, as they would on the next minute in production.
+    if (method !== "GET") setTimeout(() => window.dispatchEvent(new Event("hq-counts")), 0);
     return new Response(JSON.stringify(res.json), { status: res.status ?? 200, headers: { "Content-Type": "application/json" } });
   };
 }

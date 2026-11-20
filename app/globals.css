@@ -175,6 +175,45 @@ time,
   min-height: 72px;
 }
 
+/* Maker credit: kept quiet, the clinic's name stays first. */
+.footer-credit {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--space-3);
+}
+
+.footer-credit > * + *::before {
+  content: "·";
+  margin-right: var(--space-3);
+}
+
+.footer-credit b {
+  font-weight: var(--weight-semibold);
+  color: var(--color-ink);
+}
+
+/* Phones: © on its own line, then maker and company together on the next. */
+@media (max-width: 767px) {
+  .footer-credit > :first-child {
+    flex-basis: 100%;
+  }
+  .footer-credit > :nth-child(2)::before {
+    content: none;
+  }
+}
+
+/* The logo link's baseline is the image bottom; centring keeps its "·" level with the others. */
+.footer-credit > span:last-child {
+  display: inline-flex;
+  align-items: center;
+}
+
+.footer-credit img {
+  margin-right: 6px;
+  border-radius: 4px;
+}
+
 .site-logo {
   display: inline-flex;
   align-items: center;
@@ -299,7 +338,8 @@ time,
 
 /* 48px rows, the same tap target as every button (design plan, patients 55+). */
 .footer-col a,
-.footer-contact a {
+.footer-contact a,
+.footer-credit a {
   display: inline-flex;
   align-items: center;
   min-height: var(--target);
@@ -349,11 +389,6 @@ time,
 
 .lede {
   font-size: var(--text-body);
-}
-
-/* Dashboard pages: the way back home, above the page title. */
-.back-to-dashboard {
-  margin-bottom: var(--space-5);
 }
 
 .meta,
@@ -3116,4 +3151,109 @@ a.option {
   justify-items: end;
   font-weight: var(--weight-semibold);
   color: var(--color-ink);
+}
+
+/* ---------- Call messages (/dashboard/messages) ---------- */
+.cm-tabs {
+  display: inline-flex;
+  gap: var(--space-1);
+  padding: var(--space-1);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-alt);
+  max-width: 100%;
+}
+.cm-tab {
+  min-height: var(--target);
+  min-width: 96px;
+  padding: var(--space-2) var(--space-5);
+  border: var(--border-width) solid transparent;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--color-primary);
+  font: inherit;
+  font-weight: var(--weight-semibold);
+  cursor: pointer;
+}
+.cm-tab[aria-selected="true"] {
+  background: var(--color-primary);
+  color: var(--color-surface);
+}
+.cm-tab:hover:not([aria-selected="true"]) {
+  background: var(--color-primary-tint);
+}
+.cm-tab:focus-visible,
+.cm-caller:focus-visible {
+  outline: var(--focus-width) solid var(--color-primary);
+  outline-offset: var(--focus-offset);
+}
+.cm-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-4);
+}
+.cm-list .panel + .panel {
+  margin-top: 0;
+}
+.cm-card {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.cm-for,
+.cm-meta {
+  margin: 0;
+  font-size: var(--text-secondary);
+  color: var(--color-text);
+}
+.cm-caller {
+  margin: 0;
+  font-size: var(--text-h3);
+}
+.cm-card > .badge {
+  justify-self: start;
+}
+.cm-fields {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+}
+.cm-fields a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--target);
+}
+.cm-message {
+  margin: 0;
+  white-space: pre-wrap;
+  color: var(--color-ink);
+}
+.cm-note {
+  margin: 0;
+}
+.cm-actions,
+.cm-done {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-3);
+  margin-top: var(--space-2);
+  padding-top: var(--space-3);
+  border-top: var(--border-width) solid var(--color-divider);
+}
+.cm-done {
+  align-items: center;
+  justify-content: space-between;
+}
+.cm-note-field {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+.cm-empty {
+  padding: var(--space-3) 0;
 }

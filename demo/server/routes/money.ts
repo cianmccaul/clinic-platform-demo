@@ -11,8 +11,11 @@ import { kpiReport } from "../kpis";
 import { createPayLink } from "../paylinks";
 import { charge, entryFor } from "../stripe";
 import { fail, ok, route } from "../router";
+import { can } from "@/core/roles";
+import { PERSONAS, currentRole, staffLabel } from "../../roles";
 
-const BY = "Demo Owner (Owner)";
+/** Who did it, for the audit log and notes: whoever the demo is signed in as (production: staffLabel). */
+const by = () => staffLabel(currentRole());
 const plain = (n?: string) => (n ?? "").replace(/^\d+\.\s*/, "").replace(/ - .*$/, "");
 
 // ---- Book a patient by phone
@@ -20,14 +23,22 @@ const plain = (n?: string) => (n ?? "").replace(/^\d+\.\s*/, "").replace(/ - .*$
 // Texts are switched on in the demo (they land in the demo inbox). Card-over-the-phone needs Stripe Elements, so it stays off.
 route("GET", "/api/admin/phone-booking", () => ok({ email: true, sms: true, phoneCard: false }));
 
+/** A therapist (phone-booking:own without phone-booking) works only with their own diary; null for everyone else. */
+export const ownDiaryOnly = (): string | null => {
+  const role = currentRole();
+  return can(role, "phone-booking") ? null : (PERSONAS[role].ownPractitionerId ?? "none");
+};
+
 route("POST", "/api/admin/phone-booking", (db, now, req) => {
   const b = req.body ?? {};
+  const own = ownDiaryOnly();
+  if (own && String(b.practitionerId) !== own) return fail(403, { error: "You can only book patients in with yourself." });
   if (!db.flags.onlineBooking) return fail(503, { error: "Online booking is paused just now. (Online booking is paused, so no payment links can be sent.)" });
   const channel = b.channel === "sms" ? "sms" : "email";
   if (channel === "sms" && !toE164(b.patient?.phone ?? "")) return fail(400, { error: "That mobile number doesn't look right. Check it, or send the link by email instead." });
   const p = b.patient ?? {};
   const r = createPayLink(db, now, {
-    practitionerId: String(b.practitionerId), appointmentTypeId: String(b.appointmentTypeId), startsAtISO: b.startsAtISO, by: BY, channel,
+    practitionerId: String(b.practitionerId), appointmentTypeId: String(b.appointmentTypeId), startsAtISO: b.startsAtISO, by: by(), channel,
     patient: { firstName: p.firstName ?? "", lastName: p.lastName ?? "", email: p.email ?? "", phone: p.phone ?? "", ...(b.clinikoPatientId ? { clinikoPatientId: String(b.clinikoPatientId) } : {}) },
   });
   if ("error" in r) return fail(r.status, { error: r.error, code: r.code });
@@ -55,12 +66,12 @@ route("POST", "/api/admin/saved-card", (db, now, req) => {
   const patient = db.patients.find((x) => x.id === pid);
   if (!patient) return fail(404, { error: "Patient not found." });
   const pi = charge(db, now, { practitionerId: prac.id, amountMinor: priceMinor(t.id), description: `${plain(t.name)} ${whenShort(b.startsAtISO)}`, patientId: pid, card });
-  const appt = createAppointment(db, now, { patientId: pid, practitionerId: prac.id, typeId: t.id, startsAt: b.startsAtISO, note: `Booked by phone by ${BY}; paid with saved card` });
+  const appt = createAppointment(db, now, { patientId: pid, practitionerId: prac.id, typeId: t.id, startsAt: b.startsAtISO, note: `Booked by phone by ${by()}; paid with saved card` });
   const rec = newRecord(appt, patient, now, "cliniko");
   rec.payments.push(entryFor(pi, "full"));
   db.bookings[appt.id] = rec;
   sendEmail(db, now, patient.email, `Booked: ${plain(t.name)}, ${whenShort(b.startsAtISO)}`, `Hi ${patient.first_name},\n\nYou're booked in with ${prac.first_name} ${prac.last_name} on ${formatDublin(b.startsAtISO)}. We've taken ${euro(pi.amount)} from your ${card.brand} ending ${card.last4}, as agreed on the phone.\n\n[Manage your booking](/manage)`);
-  audit(db, now, { actor: "reception", by: BY, action: "phone.saved_card", appointmentId: appt.id, amountMinor: pi.amount });
+  audit(db, now, { actor: "reception", by: by(), action: "phone.saved_card", appointmentId: appt.id, amountMinor: pi.amount });
   return ok({ ok: true, appointmentId: appt.id, amountMinor: pi.amount, message: `Paid ${euro(pi.amount)} with their saved card and booked. They've been emailed a confirmation.` });
 });
 
@@ -104,12 +115,15 @@ route("GET", "/api/staff/visit-payments", (db, now, req) => {
   if (appointmentId) {
     const a = getAppointment(db, appointmentId);
     const p = a && db.patients.find((x) => x.id === a.patient_id);
-    if (!a || !p) return fail(403, { error: "That isn't one of your appointments." });
+    const mine = ownDiaryOnly();
+    if (!a || !p || (mine && a.practitioner_id !== mine)) return fail(403, { error: "That isn't one of your appointments." });
     return ok({ firstName: p.first_name, lastName: p.last_name, email: p.email });
   }
-  const practitioners = PRACTITIONERS.map((p) => ({ id: p.id, name: practitionerName(p.id) })).sort((a, b) => a.name.localeCompare(b.name));
-  const pid = sp.get("practitionerId");
-  if (!pid || !practitionerById(pid)) return ok({ anyone: true, practitioners, practitionerId: null, appointments: [] });
+  const own = ownDiaryOnly();
+  const practitioners = PRACTITIONERS.filter((p) => !own || p.id === own).map((p) => ({ id: p.id, name: practitionerName(p.id) })).sort((a, b) => a.name.localeCompare(b.name));
+  // A therapist sees only their own appointments, whatever is asked for (production: the same rule on the server).
+  const pid = own ?? sp.get("practitionerId");
+  if (!pid || !practitionerById(pid)) return ok({ anyone: !own, practitioners, practitionerId: null, appointments: [] });
   const from = new Date(now - VISIT_LOOKBACK_DAYS * 86_400_000).toISOString();
   const nowIso = new Date(now).toISOString();
   const rows = db.appointments
@@ -128,8 +142,8 @@ route("GET", "/api/staff/visit-payments", (db, now, req) => {
         pending: pending ? { amountMinor: pending.amountMinor, email: pending.email, createdAt: pending.createdAt } : null,
       };
     });
-  audit(db, now, { actor: "reception", by: BY, action: "visit_payment.list", note: pid });
-  return ok({ anyone: true, practitioners, practitionerId: pid, practitionerName: practitionerName(pid), paysTo: practitionerById(pid)!.account ? "therapist" : "clinic", appointments: rows });
+  audit(db, now, { actor: "reception", by: by(), action: "visit_payment.list", note: pid });
+  return ok({ anyone: !own, practitioners, practitionerId: pid, practitionerName: practitionerName(pid), paysTo: practitionerById(pid)!.account ? "therapist" : "clinic", appointments: rows });
 });
 
 function visitSession(db: Db, now: number, v: Db["visitPayments"][number]): CheckoutSession {
@@ -153,7 +167,8 @@ route("POST", "/api/staff/visit-payments", (db, now, req) => {
   const amountProblem = visitAmountRefusal(amountMinor);
   if (amountProblem) return fail(400, { error: amountProblem });
   const a = getAppointment(db, String(appointmentId));
-  if (!a) return fail(403, { error: "You can only take payments for your own appointments." });
+  const own = ownDiaryOnly();
+  if (!a || (own && a.practitioner_id !== own)) return fail(403, { error: "You can only take payments for your own appointments." });
   const refusal = visitAppointmentRefusal(a, now);
   if (refusal) return fail(400, { error: refusal });
   const p = db.patients.find((x) => x.id === a.patient_id)!;
@@ -162,11 +177,11 @@ route("POST", "/api/staff/visit-payments", (db, now, req) => {
   const v = {
     id: `vp${nextNum(db)}`, token: randomToken(), status: "pending" as const, appointmentId: a.id, practitionerId: a.practitioner_id, clinikoPatientId: p.id,
     firstName: p.first_name, email: String(email).trim().toLowerCase(), appointmentTypeName: plain(typeById(a.appointment_type_id)?.name), startsAtISO: a.starts_at,
-    amountMinor, createdAt: new Date(now).toISOString(), expiresAt: new Date(now + VISIT_LINK_DAYS * 86_400_000).toISOString(), by: BY,
+    amountMinor, createdAt: new Date(now).toISOString(), expiresAt: new Date(now + VISIT_LINK_DAYS * 86_400_000).toISOString(), by: by(),
   };
   db.visitPayments.push(v);
   const link = `/pay-visit/${v.token}`;
-  audit(db, now, { actor: "reception", by: BY, action: `visit_payment.${method === "page" ? "opened" : "emailed"}`, appointmentId: a.id, amountMinor });
+  audit(db, now, { actor: "reception", by: by(), action: `visit_payment.${method === "page" ? "opened" : "emailed"}`, appointmentId: a.id, amountMinor });
   if (method === "page") return ok({ url: `/demo-checkout?session=${encodeURIComponent(visitSession(db, now, v).id)}`, link, id: v.id });
   mail(db, now, v.email, "visit_pay_link", {
     first_name: v.firstName, practitioner: practitionerName(v.practitionerId), treatment: v.appointmentTypeName, when: formatDublin(v.startsAtISO), when_short: whenShort(v.startsAtISO),
@@ -216,7 +231,7 @@ route("POST", "/api/admin/invoices", (db, now, req) => {
   const inv = db.invoices.find((i) => i.number === req.body?.number);
   if (!inv) return fail(404, { error: "No invoice with that number." });
   if (req.body?.action === "resend") sendEmail(db, now, inv.email, `Your Northbank invoice ${inv.number}`, `Hi,\n\nHere's your invoice ${inv.number} for ${euro(inv.amountMinor)}, marked paid. (In the real system the PDF is attached.)\n\n[Open the invoice](/api/admin/invoices/pdf?number=${encodeURIComponent(inv.number)})`);
-  audit(db, now, { actor: "reception", by: BY, action: req.body?.action === "resend" ? "invoice.resent" : "invoice.cliniko_retry", note: inv.number });
+  audit(db, now, { actor: "reception", by: by(), action: req.body?.action === "resend" ? "invoice.resent" : "invoice.cliniko_retry", note: inv.number });
   return ok({ ok: true });
 });
 
@@ -227,7 +242,7 @@ route("POST", "/api/admin/kpis", (db, now, req) => {
   if (req.body?.action === "target") {
     const euros = req.body.euros;
     db.kpiTargetMinor = euros ? Math.round(euros * 100) : null;
-    audit(db, now, { actor: "reception", by: BY, action: "kpi.target" });
+    audit(db, now, { actor: "reception", by: by(), action: "kpi.target" });
   }
   return ok({ data: kpiReport(db, now) });
 });

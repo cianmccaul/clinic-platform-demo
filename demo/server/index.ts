@@ -15,8 +15,9 @@ import "./routes/money";
 import "./routes/waitlist";
 import "./routes/readonly";
 import "./routes/vouchers";
+import "./routes/messages";
 
-const KEY = "northbank-demo:v5";
+const KEY = "northbank-demo:v6";
 let db: Db | null = null;
 const listeners = new Set<() => void>();
 
@@ -25,7 +26,7 @@ function load(now: number): Db {
     const raw = localStorage.getItem(KEY);
     if (raw) {
       const saved = JSON.parse(raw) as Db;
-      if (saved?.version === 5 && saved.seededFor === dublinDay(new Date(now).toISOString())) return saved;
+      if (saved?.version === 6 && saved.seededFor === dublinDay(new Date(now).toISOString())) return saved;
     }
   } catch {
     /* start fresh */

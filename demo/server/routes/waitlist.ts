@@ -8,8 +8,10 @@ import { availableTimes } from "../diary";
 import { mail } from "../flows";
 import { createPayLink, pendingLinkForSlot } from "../paylinks";
 import { fail, ok, route } from "../router";
+import { currentRole, staffLabel } from "../../roles";
 
-const BY = "Demo Owner (Owner)";
+/** Who did it, for the audit log and notes: whoever the demo is signed in as (production: staffLabel). */
+const by = () => staffLabel(currentRole());
 /** Texts are switched on in the demo. Production turns them on once Twilio is set up. */
 export const SMS_ON = true;
 const plain = (n?: string) => (n ?? "").replace(/^\d+\.\s*/, "");
@@ -205,10 +207,10 @@ route("POST", "/api/admin/waitlist", (db, now, req) => {
   const body = req.body ?? {};
   if (body.action === "sweep") {
     const r = sweep(db, now);
-    audit(db, now, { actor: "reception", by: BY, action: "waitlist.sweep_now", note: `${r.offers} offers` });
+    audit(db, now, { actor: "reception", by: by(), action: "waitlist.sweep_now", note: `${r.offers} offers` });
     return ok({ ok: true, message: `Checked ${r.groups} lists: ${r.offers} offer${r.offers === 1 ? "" : "s"} sent.`, summary: r });
   }
-  if (body.action === "add") return join(db, now, body, BY);
+  if (body.action === "add") return join(db, now, body, by());
 
   const e = db.waitlist.find((x) => x.id === body.id);
   if (!e) return fail(404, { error: "That place is no longer on the list." });
@@ -218,14 +220,14 @@ route("POST", "/api/admin/waitlist", (db, now, req) => {
       delete e.pausedReason;
       Object.assign(e, { status: "active", ignoredInRow: 0 });
     }
-    audit(db, now, { actor: "reception", by: BY, action: `waitlist.${body.action}` });
+    audit(db, now, { actor: "reception", by: by(), action: `waitlist.${body.action}` });
     return ok({ ok: true, message: e.status === "paused" ? "Paused." : "Back on the list." });
   }
   if (body.action === "remove") {
     withdraw(db, e);
     delete e.offer;
     Object.assign(e, { status: "cancelled", closedAt: new Date(now).toISOString() });
-    audit(db, now, { actor: "reception", by: BY, action: "waitlist.removed" });
+    audit(db, now, { actor: "reception", by: by(), action: "waitlist.removed" });
     return ok({ ok: true, message: "Removed from the waitlist." });
   }
   if (body.action === "withdraw") {
@@ -233,11 +235,11 @@ route("POST", "/api/admin/waitlist", (db, now, req) => {
     withdraw(db, e);
     delete e.offer;
     Object.assign(e, { status: "active", offerLog: e.offerLog.slice(0, -1) });
-    audit(db, now, { actor: "reception", by: BY, action: "waitlist.withdrawn" });
+    audit(db, now, { actor: "reception", by: by(), action: "waitlist.withdrawn" });
     return ok({ ok: true, message: "Offer withdrawn. The time is free again." });
   }
   // offer
-  const r = offer(db, now, e, { practitionerId: String(body.practitionerId), startsAtISO: String(body.startsAtISO) }, true, BY);
+  const r = offer(db, now, e, { practitionerId: String(body.practitionerId), startsAtISO: String(body.startsAtISO) }, true, by());
   if (r.ok) return ok({ ok: true, message: `Offer sent by ${r.sent.join(" and ")}.` });
   const why: Record<string, string> = {
     paused: "Online booking is paused, so nothing can be offered.",

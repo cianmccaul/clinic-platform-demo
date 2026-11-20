@@ -29,6 +29,14 @@ import { CANCEL_WINDOW_HOURS } from "./policy.ts";
 import { irishBankHolidays } from "./tasks.ts";
 
 export const BASELINE_WEEKS = 8;
+/**
+ * The clinic moved its diary to Cliniko in the week of Mon 19 Oct 2026. Weeks before it are only partly
+ * in Cliniko, so they never count towards "usual", trends or history (17 Nov 2026). The demo passes its
+ * own date (demo/server/kpis.ts).
+ */
+export const CLINIKO_GO_LIVE = "2026-10-19";
+/** Full Cliniko weeks needed before a week can be compared with "usual". */
+export const MIN_BASELINE_WEEKS = 4;
 export const TREND_WEEKS = 13;
 export const REBOOK_HOURS = 48;
 export const ACTIVE_DAYS = 90;
@@ -368,11 +376,17 @@ export function baseline(values: (number | null)[]): Baseline {
   return { mean, sd, n: v.length };
 }
 /** "up", "down" or "normal" (within 2 standard deviations, or under ~5% of the usual). */
+/** The range a week's figure normally falls in: anything inside it is "usual". Never below zero. */
+export function usualRange(b: NonNullable<Baseline>): [number, number] {
+  const band = Math.max(2 * b.sd, Math.abs(b.mean) * 0.05);
+  return [Math.max(0, b.mean - band), b.mean + band];
+}
+
 export function movement(value: number | null, b: Baseline): "up" | "down" | "normal" | "unknown" {
   if (value == null || !b) return "unknown";
-  const band = Math.max(2 * b.sd, Math.abs(b.mean) * 0.05);
-  if (value > b.mean + band) return "up";
-  if (value < b.mean - band) return "down";
+  const [lo, hi] = usualRange(b);
+  if (value > hi) return "up";
+  if (value < lo) return "down";
   return "normal";
 }
 export function confidence(events: number): "good" | "low" | "none" {

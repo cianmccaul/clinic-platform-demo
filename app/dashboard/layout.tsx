@@ -1,10 +1,28 @@
+import "./hq.css";
+import { cookies } from "next/headers";
+import { HqProvider } from "@/components/dashboard/hq";
+import { DashboardHint, HqPortfolioBar, HqSidebarFoot } from "@/demo/DashboardExtras";
+import { ROLE_COOKIE, demoMe, parseRole } from "@/demo/roles";
+
 export const metadata = { title: "Dashboard · Northbank", robots: { index: false, follow: false } };
 
-// Rendered per request so Next can put this request's CSP nonce on its
-// scripts (core/csp.ts, middleware.ts). A prerendered copy would carry no
-// nonce, and the dashboard's strict policy would block it.
+// Rendered per request, as in production (where it's for the CSP nonce): here so the role cookie is read each time.
 export const dynamic = "force-dynamic";
 
+/**
+ * Everyone signed in gets the HQ shell, with the sidebar their role allows (core/nav.ts). Only for showing: every page
+ * and every route checks again (in the demo, demo/server/router.ts).
+ * The layout stays put while staff move between pages (next/link), so this runs once per full page load, and pages get
+ * who is signed in from here instead of waiting for /api/staff/me (components/dashboard/staff.tsx useStaff).
+ *
+ * Demo: who is signed in is the "Viewing as" choice in the demo bar (demo/roles.ts), read from its session cookie,
+ * where production reads the staff session.
+ */
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
-  return children;
+  const me = demoMe(parseRole(cookies().get(ROLE_COOKIE)?.value));
+  return (
+    <HqProvider shell short={false} me={me} top={<DashboardHint />} foot={<HqSidebarFoot />} bar={<HqPortfolioBar />}>
+      {children}
+    </HqProvider>
+  );
 }

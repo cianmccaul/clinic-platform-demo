@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Notice } from "@/components/Brand";
 import { DashboardShell, StaffGate } from "@/components/dashboard/staff";
+import { DashLink } from "@/components/dashboard/hq";
 import { euro, formatDublin } from "@/core/policy";
 
 /**
@@ -65,7 +66,7 @@ function Uninvoiced() {
         {data?.hubInvoicesFrom && (
           <Notice title="The Hub sends invoices itself now">
             <p>
-              Payments from {formatDay(data.hubInvoicesFrom)} get a Hub invoice automatically (see <a href="/dashboard/invoices">Invoices</a>). This list only shows money from older payments that still needs a Cliniko invoice.
+              Payments from {formatDay(data.hubInvoicesFrom)} get a Hub invoice automatically (see <DashLink href="/dashboard/invoices">Invoices</DashLink>). This list only shows money from older payments that still needs a Cliniko invoice.
             </p>
           </Notice>
         )}

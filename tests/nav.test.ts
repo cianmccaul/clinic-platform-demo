@@ -1,0 +1,141 @@
+/**
+ * Ported from production's tests. The sidebar for each role (core/nav.ts, 17 Nov 2026): exactly the links the role's permissions
+ * allow, worked out from core/roles.ts, the same grants the server checks. Each link's permission must be
+ * the one its page's StaffGate asks for, so the sidebar can't drift from what the page and its routes allow.
+ */
+import { test } from "vitest";
+import assert from "node:assert/strict";
+import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
+import { join } from "node:path";
+import { NAV, bare, currentPlace, dashHref, isCurrentItem, navFor, navLabels } from "../core/nav.ts";
+import { PERMISSIONS, can, type Permission, type Role } from "../core/roles.ts";
+
+const root = join(import.meta.dirname, "..");
+const perms = (role: Role, off: Permission[] = []) => PERMISSIONS.filter((p) => can(role, p) && !off.includes(p));
+
+const RECEPTION_DESK = [
+  "Today › Book a patient in",
+  "Today › Appointments › Appointments",
+  "Today › Appointments › Machine clashes",
+  "Today › Online bookings",
+  "Today › Waitlist",
+  "Today › Call messages",
+  "Payments › Payment for a past appointment",
+  "Payments › Invoices › Invoices",
+  "Payments › Invoices › Not invoiced yet",
+  "Payments › Gift vouchers",
+];
+const OWNER = [
+  "Overview",
+  ...RECEPTION_DESK,
+  "Performance › Clinic KPIs",
+  "Performance › Therapist stats",
+  "Performance › Marketing",
+  "Team › Tasks",
+  "Team › Team",
+  "Team › Rota › Therapist shifts",
+  "Team › Rota › Timesheets",
+  "Team › People & access",
+  "Menu › Your sign-in",
+  "Menu › Guides",
+  "Menu › Emails",
+];
+
+test("therapist: their own pages only; Timesheets only when theirs are switched on", () => {
+  const base = ["Home", "Today › Book a patient in", "Payments › Payment for a past appointment", "Menu › Your sign-in", "Menu › Guides"];
+  assert.deepEqual(navLabels({ permissions: perms("therapist"), timesheets: false }), base);
+  assert.deepEqual(navLabels({ permissions: perms("therapist"), timesheets: true }), [...base.slice(0, 3), "Team › Rota", ...base.slice(3)]);
+});
+
+test("reception / admin: the front desk; no KPIs, stats, marketing, team or everyone's timesheets", () => {
+  const menu = ["Menu › Your sign-in", "Menu › Guides", "Menu › Emails"];
+  assert.deepEqual(navLabels({ permissions: perms("admin"), timesheets: false }), ["Front desk", ...RECEPTION_DESK, "Team › Tasks", "Team › Rota", ...menu]);
+  assert.deepEqual(navLabels({ permissions: perms("admin"), timesheets: true }), ["Front desk", ...RECEPTION_DESK, "Team › Tasks", "Team › Rota › Therapist shifts", "Team › Rota › Timesheets", ...menu]);
+  assert.deepEqual(navLabels({ permissions: perms("admin", ["tasks:use"]), timesheets: false }), ["Front desk", ...RECEPTION_DESK, "Team › Rota", ...menu], "Tasks switched off for reception");
+});
+
+test("owner and super admin: everything, Overview first", () => {
+  for (const role of ["owner", "superadmin"] as const) {
+    assert.deepEqual(navLabels({ permissions: perms(role), timesheets: false }), OWNER, role);
+    assert.deepEqual(navLabels({ permissions: perms(role), timesheets: true }), OWNER, role);
+  }
+});
+
+test("a group with no links left is hidden, and so is an item with no tabs left", () => {
+  const { groups } = navFor({ permissions: ["guides:therapist"], timesheets: false });
+  assert.deepEqual(groups, []);
+  assert.ok(navFor({ permissions: perms("therapist"), timesheets: false }).groups.every((g) => g.items.length && g.items.every((i) => i.links.length)));
+});
+
+test("every sidebar link's permission is the one its page's StaffGate asks for (one source of truth)", () => {
+  for (const g of NAV)
+    for (const item of g.items)
+      for (const l of item.links) {
+        const file = join(root, "app", l.href, "page.tsx");
+        assert.ok(existsSync(file), `${l.href} has no page`);
+        const gate = readFileSync(file, "utf8").match(/<StaffGate permission="([^"]+)"/)?.[1];
+        assert.equal(l.need, gate, `${l.href}: sidebar says ${l.need}, the page asks for ${gate}`);
+      }
+});
+
+test("the top bar names the page from its sidebar link, on either address", () => {
+  assert.equal(currentPlace("/dashboard/machine-clashes")?.item.label, "Appointments");
+  assert.equal(currentPlace("/machine-clashes")?.link.label, "Machine clashes");
+  assert.equal(currentPlace("/dashboard/help/start-here")?.link.label, "Guides");
+  assert.equal(currentPlace("/dashboard"), null);
+  assert.equal(bare("/dashboard"), "/");
+});
+
+const ROLES = ["therapist", "admin", "owner", "superadmin"] as const;
+const everyHref = (role: Role) => {
+  const { home, groups, menu } = navFor({ permissions: perms(role), timesheets: true });
+  return [home.href, ...[...groups.flatMap((g) => g.items), ...menu].flatMap((it) => it.links.map((l) => l.href))];
+};
+
+test("on the dashboard's own address every sidebar link is the short /x form (no redirect); elsewhere /dashboard/x", () => {
+  for (const role of ROLES)
+    for (const href of everyHref(role)) {
+      const short = dashHref(href, true);
+      assert.ok(short.startsWith("/") && !/^\/dashboard(\/|$)/.test(short), `${role}: ${href} → ${short}`);
+      assert.equal(`/dashboard${short === "/" ? "" : short}`, href, `${href}: the short form is the same page`);
+      assert.equal(dashHref(href, false), href);
+    }
+  assert.equal(dashHref("/dashboard", true), "/");
+  assert.equal(dashHref("/dashboard/help/start-here#step-2", true), "/help/start-here#step-2");
+  assert.equal(dashHref("/admin/book", true), "/admin/book", "not a dashboard link: left alone");
+  assert.equal(dashHref("/dashboardish", true), "/dashboardish");
+});
+
+test("the active sidebar item and tab show on either address, tab pages included", () => {
+  for (const role of ROLES) {
+    const items = (() => {
+      const { groups, menu } = navFor({ permissions: perms(role), timesheets: true });
+      return [...groups.flatMap((g) => g.items), ...menu];
+    })();
+    for (const item of items)
+      for (const link of item.links)
+        for (const path of [link.href, dashHref(link.href, true)]) {
+          // navFor gives copies of NAV's items: the match must not depend on which object it is.
+          assert.deepEqual(items.filter((it) => isCurrentItem(path, it)).map((it) => it.label), [item.label], `${role}: ${path}`);
+          const tabs = item.links.filter((l) => bare(path) === bare(l.href)).map((l) => l.label);
+          assert.deepEqual(tabs, [link.label], `${role}: ${path} tab`);
+        }
+  }
+  const owner = navFor({ permissions: perms("owner"), timesheets: true });
+  const find = (label: string) => [...owner.groups.flatMap((g) => g.items), ...owner.menu].find((i) => i.label === label)!;
+  for (const [path, label] of [["/machine-clashes", "Appointments"], ["/dashboard/uninvoiced", "Invoices"], ["/timesheets", "Rota"], ["/help/start-here", "Guides"]] as const)
+    assert.ok(isCurrentItem(path, find(label)), `${path} is under ${label}`);
+  for (const home of ["/", "/dashboard"]) assert.ok(![...owner.groups.flatMap((g) => g.items), ...owner.menu].some((i) => isCurrentItem(home, i)), `${home}: only Home`);
+});
+
+test("no dashboard link is written as a raw <a href=\"/dashboard…\">: they go through DashLink, DashA or useDashHref", () => {
+  const files = (dir: string): string[] =>
+    readdirSync(join(root, dir)).flatMap((f) => {
+      const rel = join(dir, f);
+      return statSync(join(root, rel)).isDirectory() ? (f === "api" ? [] : files(rel)) : /\.tsx$/.test(f) ? [rel] : [];
+    });
+  const raw = [...files("app"), ...files("components")].flatMap((f) =>
+    [...readFileSync(join(root, f), "utf8").matchAll(/<a\s[^>]*href=(?:"|\{[^}]*["`])\/dashboard[^>]*>/g)].map((m) => `${f}: ${m[0]}`)
+  );
+  assert.deepEqual(raw, []);
+});

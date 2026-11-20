@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { waitlistOn } from "@/core/waitlist-switch";
 import { Notice } from "@/components/Brand";
 import { DashboardShell, StaffGate } from "@/components/dashboard/staff";
+import { DashLink } from "@/components/dashboard/hq";
 import { formatDublin } from "@/core/policy";
 import { whenShort, timeShort } from "@/core/format";
 import { PATIENT_LOOKUP_PERMISSION } from "@/core/patient-lookup";
@@ -140,8 +141,8 @@ function Waitlist({ canManage, canLookup }: { canManage: boolean; canLookup: boo
         {!waitlistOn() && (
           <Notice tone="warning" title="The waitlist is switched off">
             <p>
-              Patients can&apos;t join or be added, and no offers are sent. Everyone already on the list keeps their place. To switch it back on, set
-              NEXT_PUBLIC_WAITLIST=on in Vercel and redeploy.
+              Patients can&apos;t join or be added, and no offers are sent. Everyone already on the list keeps their place. An owner can switch it back on:{" "}
+              <DashLink href="/dashboard/help/if-the-dashboard-is-down">see the guide</DashLink>.
             </p>
           </Notice>
         )}

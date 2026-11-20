@@ -7,7 +7,8 @@ import { EMAIL_TEMPLATES, EMAIL_TEMPLATE_IDS } from "@/core/email-templates";
 import { findClashes, MACHINES } from "@/core/machines";
 import { findGuide, guidesFor, resolveShots } from "@/core/guides/catalog";
 import { AUDIENCE_LABEL } from "@/core/guides/types";
-import { guideAudiences } from "@/core/roles";
+import { can, guideAudiences } from "@/core/roles";
+import { PERSONAS, currentRole } from "../../roles";
 import { addDays, dublinDay } from "@/core/policy";
 import { mondayOf } from "@/core/tasks";
 import { describeRule, daysFor, type ShiftRuleInput } from "@/core/shifts";
@@ -71,13 +72,12 @@ route("GET", "/api/admin/uninvoiced", (db, now) => {
 
 route("GET", "/api/staff/tasks", (_db, now) => {
   const today = todayOf(now);
-  const people = [
-    { id: "staff_demo", name: "Demo Owner" },
-    { id: "staff_joan", name: "Joan" },
-    { id: "staff_ruth", name: "Ruth" },
-  ];
+  // Whoever is signed in first: their own list, then two colleagues.
+  const meP = PERSONAS[currentRole()];
+  const others = [PERSONAS.owner, PERSONAS.admin, { id: "staff_clare", name: "Clare Morgan" }].filter((p) => p.id !== meP.id).slice(0, 2);
+  const people = [meP, ...others].map((p) => ({ id: p.id, name: p.name.split(" ")[0] }));
   const t = (i: number, title: string, who: number, band: "today" | "week" | "later", size: "S" | "M" | "L", done = false, priority: "normal" | "high" = "normal") => ({
-    id: `t${i}`, title, notes: "", assigneeId: people[who].id, assigneeName: people[who].name, createdBy: "staff_demo", createdByName: "Demo Owner", size, priority, band, position: i,
+    id: `t${i}`, title, notes: "", assigneeId: people[who].id, assigneeName: people[who].name, createdBy: meP.id, createdByName: meP.name, size, priority, band, position: i,
     dueDay: band === "today" ? today : null, repeating: false, doneAt: done ? new Date(now - 3_600_000).toISOString() : null, droppedAt: null, createdAt: new Date(now - 2 * 86_400_000).toISOString(),
   });
   const tasks = [
@@ -88,9 +88,9 @@ route("GET", "/api/staff/tasks", (_db, now) => {
   ];
   const given = [t(5, "Restock the treatment rooms", 1, "today", "S"), t(6, "Send the November rota to the therapists", 2, "week", "M")];
   return ok({
-    me: { id: "staff_demo", name: "Demo Owner", manager: true }, today, monday: mondayOf(today),
+    me: { id: meP.id, name: meP.name, manager: can(currentRole(), "staff:manage") }, today, monday: mondayOf(today),
     people: people.map((p, i) => ({ ...p, openPoints: [6, 1, 2][i] })), tasks, given,
-    templates: [{ id: "tpl1", title: "Run the end-of-day card machine report", notes: "", assigneeId: "staff_joan", assigneeName: "Joan", size: "S", priority: "normal", rule: { kind: "weekly", weekday: 4 }, createdBy: "staff_demo" }],
+    templates: [{ id: "tpl1", title: "Run the end-of-day card machine report", notes: "", assigneeId: PERSONAS.admin.id, assigneeName: "Joan", size: "S", priority: "normal", rule: { kind: "weekly", weekday: 4 }, createdBy: PERSONAS.owner.id }],
     progress: { mine: { done: 1, total: 4 }, team: { done: 3, total: 9 } },
     grove: { team: [0, 1, 2, 3].map((i) => ({ week: addDays(mondayOf(today), -7 * (3 - i)), done: [7, 9, 6, 3][i], total: [9, 10, 8, 9][i] })), mine: [0, 1, 2, 3].map((i) => ({ week: addDays(mondayOf(today), -7 * (3 - i)), done: [3, 4, 2, 1][i], total: [4, 4, 3, 4][i] })) },
     treeOff: false,
@@ -120,8 +120,8 @@ route("GET", "/api/admin/shifts", (_db, now) => {
     businesses: [{ id: BUSINESS.id, name: BUSINESS.business_name }],
     practitioners: PRACTITIONERS.map((p) => ({ id: p.id, name: practitionerName(p.id), businessIds: [BUSINESS.id] })),
     rules: [
-      rule("sh1", { practitionerId: "103", businessId: BUSINESS.id, start: "09:00", end: "13:00", pattern: { kind: "weeks_of_month", weekday: 6, weeks: [1, 3], fromDay: today } }, "Demo Owner"),
-      rule("sh2", { practitionerId: "102", businessId: BUSINESS.id, start: "10:00", end: "14:00", pattern: { kind: "every_n_weeks", firstDay: addDays(today, (6 - new Date(now).getUTCDay() + 7) % 7 || 7), every: 2 } }, "Ruth (Owner)"),
+      rule("sh1", { practitionerId: "103", businessId: BUSINESS.id, start: "09:00", end: "13:00", pattern: { kind: "weeks_of_month", weekday: 6, weeks: [1, 3], fromDay: today } }, "Joan Walsh (Reception / admin)"),
+      rule("sh2", { practitionerId: "102", businessId: BUSINESS.id, start: "10:00", end: "14:00", pattern: { kind: "every_n_weeks", firstDay: addDays(today, (6 - new Date(now).getUTCDay() + 7) % 7 || 7), every: 2 } }, "Ruth Doyle (Owner)"),
     ],
   });
 });
@@ -133,9 +133,9 @@ route("GET", "/api/admin/email-templates", () => ok({ templates: EMAIL_TEMPLATE_
 // ---- Team and timesheets (sample)
 
 const TEAM = [
-  { id: "staff_demo", name: "Demo Owner", email: "owner@northbank.example", role: "owner", clinikoPractitionerId: null },
   { id: "staff_ruth", name: "Ruth Doyle", email: "ruth@northbank.example", role: "owner", clinikoPractitionerId: null },
-  { id: "staff_joan", name: "Joan Byrne", email: "joan@northbank.example", role: "admin", clinikoPractitionerId: null },
+  { id: "staff_clare", name: "Clare Morgan", email: "clare@northbank.example", role: "owner", clinikoPractitionerId: "105" },
+  { id: "staff_joan", name: "Joan Walsh", email: "joan@northbank.example", role: "admin", clinikoPractitionerId: null },
   { id: "staff_sarah", name: "Sarah Byrne", email: "sarah@northbank.example", role: "therapist", clinikoPractitionerId: "101" },
   { id: "staff_mark", name: "Mark Ryan", email: "mark@northbank.example", role: "therapist", clinikoPractitionerId: "102" },
   { id: "staff_lucy", name: "Lucy Chen", email: "lucy@northbank.example", role: "therapist", clinikoPractitionerId: "103" },
@@ -143,16 +143,21 @@ const TEAM = [
 
 route("GET", "/api/staff/team", () =>
   ok({
-    me: "staff_demo", myRole: "owner",
-    staff: TEAM.map((t) => ({ ...t, active: true, passkeys: t.role === "therapist" ? 1 : 2, computers: t.role === "therapist" ? 0 : 1, waitingDevices: [], timesheets: t.role !== "therapist", deviceApprover: t.id === "staff_demo" })),
+    me: PERSONAS[currentRole()].id, myRole: currentRole(),
+    staff: TEAM.map((t) => ({ ...t, active: true, passkeys: t.role === "therapist" ? 1 : 2, computers: t.role === "therapist" ? 0 : 1, waitingDevices: [], timesheets: t.role !== "therapist", deviceApprover: t.id === PERSONAS.owner.id })),
   }),
 );
 route("GET", "/api/staff/practitioners", () => ok({ practitioners: PRACTITIONERS.map((p) => ({ id: p.id, name: practitionerName(p.id) })) }));
 
 route("GET", "/api/staff/timesheets", (_db, now, req) => {
   const today = todayOf(now);
-  const people = [{ id: "staff_demo", name: "Demo Owner" }, { id: "staff_joan", name: "Joan Byrne" }];
-  const person = req.url.searchParams.get("person") ?? "staff_demo";
+  // Everyone's timesheets are for owners (timesheets:all); everyone else sees their own.
+  const role = currentRole();
+  const meP = PERSONAS[role];
+  const seeAll = can(role, "timesheets:all");
+  const people = seeAll ? [PERSONAS.owner, PERSONAS.admin, PERSONAS.therapist].map((p) => ({ id: p.id, name: p.name })) : [{ id: meP.id, name: meP.name }];
+  const asked = req.url.searchParams.get("person") ?? meP.id;
+  const person = seeAll ? asked : meP.id;
   const from = req.url.searchParams.get("from") ?? mondayOf(addDays(today, -7));
   const to = req.url.searchParams.get("to") ?? today;
   const entries = [];
@@ -164,18 +169,20 @@ route("GET", "/api/staff/timesheets", (_db, now, req) => {
       entries.push({ id: `ts${p.id}${d}`, userId: p.id, name: p.name, type: i === 3 && p.id === "staff_joan" ? "annual_leave" : "worked", day: d, startMin: 8 * 60 + 30 + (i % 3) * 10, endMin: 17 * 60 + (i % 2) * 15, breakMin: 30, notes: "", updatedAt: new Date(now).toISOString(), updatedByName: null });
     }
   }
-  return ok({ me: { id: "staff_demo", name: "Demo Owner", enabled: true, seeAll: true }, people, person, from, to, today, entries, open: null });
+  return ok({ me: { id: meP.id, name: meP.name, enabled: meP.timesheets, seeAll }, people, person, from, to, today, entries, open: null });
 });
 
 // ---- Help guides: the demo's own guides, from the real catalogue code
 
 route("GET", "/api/staff/guides", () => {
-  const audiences = guideAudiences("owner");
+  const audiences = guideAudiences(currentRole());
   const order = [...audiences.filter((a) => a !== "patient").reverse(), "patient" as const];
   return ok({ limited: false, groups: order.map((a) => ({ audience: a, label: AUDIENCE_LABEL[a], guides: guidesFor([a]).map(({ slug, title, summary }) => ({ slug, title, summary })) })).filter((g) => g.guides.length) });
 });
 route("GET", "/api/staff/guides/:slug", (_db, _now, req) => {
   const guide = findGuide(req.params.slug);
   if (!guide) return fail(404, { error: "There's no guide at this address." });
+  // Reception and owner guides are for those roles only (production: the same check).
+  if (!(guideAudiences(currentRole()) as string[]).includes(guide.audience)) return fail(403, { error: "This guide isn't part of your role." });
   return ok({ guide, shots: resolveShots(guide) });
 });

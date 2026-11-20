@@ -6,7 +6,9 @@
  *   and text the clinic "sends"), Reset, and on phones a Menu button;
  * - a sidebar (desktop) or Menu (phones) listing every page of the demo;
  * - a "try this" hint for the page you're on (DemoHints);
- * - a simulated phone notification when a sign-in code is sent (DemoNotification).
+ * - a simulated phone notification when a sign-in code is sent (DemoNotification);
+ * - on the dashboard, "Viewing as: Owner · Reception · Therapist" (demo/roles.ts). There the dashboard's own
+ *   sidebar and phone menu (components/dashboard/hq.tsx) replace the demo's, and the hint sits inside it.
  */
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { usePathname } from "next/navigation";
@@ -16,6 +18,8 @@ import { getDb, onDemoChange, resetDemo } from "./server";
 import { DemoHint } from "./DemoHints";
 import { DemoNotification } from "./DemoNotification";
 import { NAV, PORTFOLIO_URL, currentHref } from "./nav";
+import { DEMO_ROLES, PERSONAS, currentRole, type DemoRole } from "./roles";
+import { switchRole } from "./switch-role";
 
 let version = 0;
 const subscribe = (l: () => void) => onDemoChange(() => (version++, l()));
@@ -29,13 +33,59 @@ function reset() {
   window.location.href = "/";
 }
 
+const onDashboard = (pathname: string) => /^\/dashboard(\/|$)/.test(pathname);
+
+/** The role in the cookie. Null while the server renders (it can't see this browser's choice), so nothing shows pressed wrongly. */
+function useRole(): DemoRole | null {
+  const [role, setRole] = useState<DemoRole | null>(null);
+  useEffect(() => setRole(currentRole()), []);
+  return role;
+}
+
+function RoleSwitch({ pathname }: { pathname: string }) {
+  const on = useRole();
+  return (
+    <div className="demo-role" role="group" aria-labelledby="demo-role-label">
+      <span id="demo-role-label" className="demo-role-label">
+        Viewing as
+      </span>
+      <div className="demo-role-options">
+        {DEMO_ROLES.map((r) => (
+          <button
+            key={r}
+            type="button"
+            className="demo-role-option"
+            aria-pressed={on === r}
+            title={`${PERSONAS[r].name}, ${PERSONAS[r].switchLabel.toLowerCase()}`}
+            onClick={() => r !== on && switchRole(r, pathname)}
+          >
+            {PERSONAS[r].switchLabel}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 export function DemoBar() {
   const [ready, setReady] = useState(false);
   const [inbox, setInbox] = useState(false);
   const [menu, setMenu] = useState(false);
   const menuButton = useRef<HTMLButtonElement>(null);
   const pathname = usePathname() ?? "/";
+  const dash = onDashboard(pathname);
   useDemoVersion();
+  // The dashboard's sidebar and top bar sit under the demo bar, which stays in view there: they need its height.
+  const bar = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = bar.current;
+    if (!el) return;
+    const set = () => document.documentElement.style.setProperty("--demo-bar-h", `${el.offsetHeight}px`);
+    set();
+    const watch = new ResizeObserver(set);
+    watch.observe(el);
+    return () => watch.disconnect();
+  }, []);
   useEffect(() => setReady(true), []);
   const count = ready ? getDb().outbox.length : 0;
   const closeMenu = () => {
@@ -45,6 +95,7 @@ export function DemoBar() {
 
   return (
     <>
+      {!dash && (
       <aside className="demo-sidebar" aria-label="Demo pages">
         <div className="demo-sidebar-head">
           <p className="demo-sidebar-title">Clinic platform demo</p>
@@ -57,16 +108,20 @@ export function DemoBar() {
           </a>
         </div>
       </aside>
+      )}
 
-      <div className="demo-bar" role="region" aria-label="Demo controls">
+      <div ref={bar} className={`demo-bar${dash ? " is-dashboard" : ""}`} role="region" aria-label="Demo controls">
         <div className="demo-bar-inner">
-          <a className="demo-portfolio demo-bar-portfolio" href={PORTFOLIO_URL}>
-            <span aria-hidden="true">←</span> Back to portfolio
-          </a>
+          {!dash && (
+            <a className="demo-portfolio demo-bar-portfolio" href={PORTFOLIO_URL}>
+              <span aria-hidden="true">←</span> Back to portfolio
+            </a>
+          )}
           <p className="demo-bar-text">
             <strong>Demo</strong>
-            <span className="demo-bar-long"> with a fictional clinic and made-up patients. Nothing is real or sent.</span>
+            <span className="demo-bar-long">{dash ? ": a fictional clinic. Nothing is real or sent." : " with a fictional clinic and made-up patients. Nothing is real or sent."}</span>
           </p>
+          {dash && <RoleSwitch pathname={pathname} />}
           <div className="demo-bar-links">
             <button type="button" className="demo-bar-button" onClick={() => setInbox(true)}>
               Inbox{count > 0 ? ` (${count})` : ""}
@@ -74,17 +129,20 @@ export function DemoBar() {
             <button type="button" className="demo-bar-button demo-bar-reset" onClick={reset}>
               Reset
             </button>
-            <button ref={menuButton} type="button" className="demo-menu-button" aria-haspopup="dialog" aria-expanded={menu} onClick={() => setMenu(true)}>
-              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true" focusable="false">
-                <path d="M4 7h16M4 12h16M4 17h16" />
-              </svg>
-              Menu
-            </button>
+            {!dash && (
+              <button ref={menuButton} type="button" className="demo-menu-button" aria-haspopup="dialog" aria-expanded={menu} onClick={() => setMenu(true)}>
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true" focusable="false">
+                  <path d="M4 7h16M4 12h16M4 17h16" />
+                </svg>
+                Menu
+              </button>
+            )}
           </div>
         </div>
       </div>
 
-      <DemoHint pathname={pathname} />
+      {/* On the dashboard the hint sits inside the HQ shell, above the page (app/dashboard/layout.tsx). */}
+      {!dash && <DemoHint pathname={pathname} />}
       <DemoNotification />
 
       {menu && (

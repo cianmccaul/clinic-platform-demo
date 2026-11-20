@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { euro, formatDublin } from "@/core/policy";
 import { timeShort } from "@/core/format";
 import { Notice } from "@/components/Brand";
+import { DashA } from "@/components/dashboard/hq";
 
 /**
  * Payment links sent after phone bookings: who, for what, and whether
@@ -101,9 +102,9 @@ export default function PayLinks({ adminKey }: { adminKey: string }) {
     <section className="panel block-gap">
       <h2 className="panel-title">Phone bookings waiting for payment</h2>
       <div className="row-actions">
-        <a className="btn btn-primary" href={adminKey ? "/admin/book" : "/dashboard/book"}>
+        <DashA className="btn btn-primary" href={adminKey ? "/admin/book" : "/dashboard/book"}>
           Book a patient by phone
-        </a>
+        </DashA>
         <button className="btn btn-secondary" onClick={() => load()} disabled={!!busy}>
           Refresh
         </button>

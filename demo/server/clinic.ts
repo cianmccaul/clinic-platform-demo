@@ -27,6 +27,13 @@ export const TYPES: DemoType[] = [
   { id: "207", name: "Physiotherapy - Returning Patient (30 mins)", category: "Physiotherapy", duration_in_minutes: 30, priceEUR: 55, show_in_online_bookings: true, description: "A shorter follow-up, when your physio suggests one." },
   { id: "208", name: "Sports Massage (90 mins)", category: "Massage", duration_in_minutes: 90, priceEUR: 100, show_in_online_bookings: true, description: "A longer session, for the whole body or a stubborn area." },
   { id: "209", name: "Running Assessment", category: "Physiotherapy", duration_in_minutes: 60, priceEUR: 95, show_in_online_bookings: true, description: "Video gait analysis on the treadmill, with a plan to take home." },
+  // Return Patient's new choices (17 Nov 2026, as in production): the machines on their own and in a shorter visit,
+  // and the clinic's reduced rate for members of local sports clubs.
+  { id: "210", name: "Shockwave Only - Returning Patient (15 mins)", category: "Physiotherapy", duration_in_minutes: 15, priceEUR: 50, show_in_online_bookings: true, description: "A shockwave session on its own, for patients part-way through a course." },
+  { id: "211", name: "Physiotherapy with Shockwave - Returning Patient (30 mins)", category: "Physiotherapy", duration_in_minutes: 30, priceEUR: 75, show_in_online_bookings: true, description: "A shorter follow-up with shockwave therapy." },
+  { id: "212", name: "Laser Only - Returning Patient (20 mins)", category: "Physiotherapy", duration_in_minutes: 20, priceEUR: 45, show_in_online_bookings: true, description: "A laser session on its own, for patients part-way through a course." },
+  { id: "213", name: "Physiotherapy with Laser - Returning Patient (30 mins)", category: "Physiotherapy", duration_in_minutes: 30, priceEUR: 70, show_in_online_bookings: true, description: "A shorter follow-up with laser therapy." },
+  { id: "214", name: "Club Member Physio - Returning Patient (30 mins)", category: "Physiotherapy", duration_in_minutes: 30, priceEUR: 45, show_in_online_bookings: true, description: "Northbank's reduced rate for members of local sports clubs. Bring your membership card." },
 ];
 
 export type DemoPractitioner = {
@@ -48,14 +55,14 @@ export const PRACTITIONERS: DemoPractitioner[] = [
   {
     id: "101", first_name: "Sarah", last_name: "Byrne", title: "Chartered Physiotherapist",
     description: "Sarah treats sports injuries, knees and runners. She works with local GAA and athletics clubs.\n\n**Special interests:** ACL rehab, running injuries, shockwave therapy.",
-    show_in_online_bookings: true, offers: ["201", "202", "205", "207", "209"],
+    show_in_online_bookings: true, offers: ["201", "202", "205", "207", "209", "210", "211", "214"],
     hours: { 1: ["08:00", "16:00"], 2: ["08:00", "16:00"], 3: ["12:00", "20:00"], 4: ["08:00", "16:00"], 6: ["09:00", "13:00"] },
     account: "acct_demo_sarah",
   },
   {
     id: "102", first_name: "Mark", last_name: "Ryan", title: "Chartered Physiotherapist",
     description: "Mark looks after back and neck pain, posture and desk workers.\n\n**Special interests:** low back pain, headaches, laser therapy.",
-    show_in_online_bookings: true, offers: ["201", "202", "206", "207"],
+    show_in_online_bookings: true, offers: ["201", "202", "206", "207", "212", "213"],
     hours: { 1: ["12:00", "20:00"], 2: ["12:00", "20:00"], 4: ["12:00", "20:00"], 5: ["08:00", "16:00"] },
     account: "acct_demo_mark",
   },
@@ -69,7 +76,7 @@ export const PRACTITIONERS: DemoPractitioner[] = [
   {
     id: "104", first_name: "Tom", last_name: "Hayes", title: "Chartered Physiotherapist",
     description: "Tom works with shoulders, rehab after surgery and older adults.\n\n**Special interests:** shoulder rehab, falls prevention, shockwave therapy.",
-    show_in_online_bookings: true, offers: ["201", "202", "205", "207"],
+    show_in_online_bookings: true, offers: ["201", "202", "205", "207", "210", "211", "214"],
     hours: { 1: ["09:00", "17:00"], 3: ["09:00", "17:00"], 4: ["09:00", "17:00"], 5: ["09:00", "17:00"] },
     account: "acct_demo_tom",
   },
@@ -83,13 +90,13 @@ export const PRACTITIONERS: DemoPractitioner[] = [
   },
 ];
 
-export const STAFF_USER = { id: "staff_1", name: "Reception Demo", email: "reception@northbank.example", role: "admin" as const };
 
 export const typeById = (id: string) => TYPES.find((t) => t.id === String(id));
 export const practitionerById = (id: string) => PRACTITIONERS.find((p) => p.id === String(id));
+/** A therapist's name, never their diary id: "Therapist" if the diary can't say (staff pages, 17 Nov 2026). */
 export const practitionerName = (id: string) => {
   const p = practitionerById(id);
-  return p ? `${p.first_name} ${p.last_name}` : "";
+  return p ? `${p.first_name} ${p.last_name}` : "Therapist";
 };
 export const priceMinor = (typeId: string) => Math.round((typeById(typeId)?.priceEUR ?? 0) * 100);
 export const accountFor = (practitionerId: string) => practitionerById(practitionerId)?.account ?? null;

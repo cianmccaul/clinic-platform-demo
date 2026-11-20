@@ -9,7 +9,10 @@ import { BUSINESS, PRACTITIONERS, practitionerById, practitionerName, priceMinor
 import { type Patient, audit, feeNetPaidMinor, netPaidMinor, nextNum, norm, paidOnline } from "../db";
 import { availableTimes, findPatientsByEmail, isSlotAvailable, nextAvailable } from "../diary";
 import { cancelBooking, chargeSaved, moveBooking, mail, rebookChoose, rebookRefund, startCheckout, type CheckoutBody } from "../flows";
-import { fail, ok, route } from "../router";
+import { NOT_YOUR_ROLE, fail, ok, route } from "../router";
+import { can } from "@/core/roles";
+import { currentRole } from "../../roles";
+import { ownDiaryOnly } from "./money";
 
 const isStaff = (url: URL) => url.searchParams.get("staff") === "1";
 
@@ -17,7 +20,12 @@ route("GET", "/api/status", (db) => ok({ onlineBooking: db.flags.onlineBooking, 
 
 route("GET", "/api/businesses", () => ok({ businesses: [{ id: BUSINESS.id, name: BUSINESS.business_name }] }));
 
+/** ?staff=1 is the dashboard asking: staff only (production: phone-booking:own), with the types patients can't book online too. */
+const staffRefusal = (url: URL) => (isStaff(url) && !can(currentRole(), "phone-booking:own") ? fail(403, { error: NOT_YOUR_ROLE }) : null);
+
 route("GET", "/api/appointment-types", (_db, _now, req) => {
+  const refused = staffRefusal(req.url);
+  if (refused) return refused;
   const staff = isStaff(req.url);
   const pid = req.url.searchParams.get("practitionerId");
   const types = TYPES.filter((t) => !pid || practitionerById(pid)?.offers.includes(t.id))
@@ -29,8 +37,12 @@ route("GET", "/api/appointment-types", (_db, _now, req) => {
 
 route("GET", "/api/practitioners", (db, now, req) => {
   const typeId = req.url.searchParams.get("appointmentTypeId") ?? "";
+  const refused = staffRefusal(req.url);
+  if (refused) return refused;
   const staff = isStaff(req.url);
-  const list = PRACTITIONERS.filter((p) => p.offers.includes(typeId))
+  // A therapist booking a patient in sees only themselves (production: the same, on the server).
+  const own = staff ? ownDiaryOnly() : null;
+  const list = PRACTITIONERS.filter((p) => p.offers.includes(typeId) && (!own || p.id === own))
     .filter((p) => staff || (p.show_in_online_bookings && !isPhoneOnly(p.id)))
     .map((p) => ({
       id: p.id, firstName: p.first_name, lastName: p.last_name, title: p.title, description: p.description, profilePictureUrl: null,
@@ -275,6 +287,8 @@ route("POST", "/api/rebook/:token", (db, now, req) => {
 // Used by the reception booking flow before reserving a time.
 route("POST", "/api/admin/slot-check", (db, now, req) => {
   const b = req.body ?? {};
+  const own = ownDiaryOnly();
+  if (own && String(b.practitionerId) !== own) return fail(403, { error: "You can only book patients in with yourself." });
   return ok({ available: isSlotAvailable(db, String(b.practitionerId), String(b.appointmentTypeId), b.startsAtISO, now) });
 });
 

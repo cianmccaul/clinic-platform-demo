@@ -1,6 +1,7 @@
 "use client";
 
 import BookingFlow from "@/components/booking/BookingFlow";
+import { StaffBooking } from "@/components/booking/Steps";
 import { Notice } from "@/components/Brand";
 import { DashboardShell, StaffGate, StrongSignInNotice, useStaff } from "@/components/dashboard/staff";
 
@@ -15,7 +16,12 @@ export default function DashboardPhoneBookingPage() {
     <StaffGate permission="phone-booking:own" title="Book a patient in">
       {(me) => {
         const anyone = me.permissions.includes("phone-booking");
-        if (anyone) return <BookingFlow reception={{ adminKey: "", userId: me.id }} />;
+        if (anyone)
+          return (
+            <StaffBooking.Provider value>
+              <BookingFlow reception={{ adminKey: "", userId: me.id }} />
+            </StaffBooking.Provider>
+          );
         if (!me.strong) {
           return (
             <DashboardShell title="Book a patient in" narrow>
@@ -26,13 +32,17 @@ export default function DashboardPhoneBookingPage() {
         if (!me.ownPractitionerId) {
           return (
             <DashboardShell title="Book a patient in" narrow>
-              <Notice title="Your account isn't linked to your diary yet" actions={<a className="btn btn-secondary" href="/dashboard">Back to the dashboard</a>}>
+              <Notice title="Your account isn't linked to your diary yet">
                 <p>Ask an owner to link your account to your Cliniko diary on Team. Until then, book patients in Cliniko.</p>
               </Notice>
             </DashboardShell>
           );
         }
-        return <BookingFlow reception={{ adminKey: "", practitionerId: me.ownPractitionerId, userId: me.id }} />;
+        return (
+          <StaffBooking.Provider value>
+            <BookingFlow reception={{ adminKey: "", practitionerId: me.ownPractitionerId, userId: me.id }} />
+          </StaffBooking.Provider>
+        );
       }}
     </StaffGate>
   );

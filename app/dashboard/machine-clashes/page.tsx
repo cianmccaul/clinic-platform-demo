@@ -73,7 +73,7 @@ function MachineClashes() {
         </div>
 
         {error && (
-          <Notice tone="error">
+          <Notice tone="info" quiet>
             <p>{error}</p>
           </Notice>
         )}

@@ -264,13 +264,28 @@ describe("the demo's navigation, hints and help centre", () => {
     expect(PORTFOLIO_URL).toBe("https://cianmccaul.vercel.app");
   });
 
-  test("every hint has a unique id, and its next step is a page in the menu", () => {
+  test("every hint has a unique id, and its next step is a page of the demo", () => {
     expect(new Set(HINTS.map((h) => h.id)).size).toBe(HINTS.length);
-    for (const h of HINTS) if (h.next) expect(hrefs, h.id).toContain(h.next.href);
+    for (const h of HINTS) if (h.next) expect(existsSync(join(process.cwd(), "app", h.next.href, "page.tsx")), `${h.id} → ${h.next.href}`).toBe(true);
     expect(hintFor("/manage")?.fills?.[0].value).toBe(DEMO_PATIENT.email);
     expect(hintFor("/dashboard/appointments")?.id).toBe("lookup");
     expect(hintFor("/dashboard/help/waitlist")?.id).toBe("staff-help");
     expect(hintFor("/rebook/abc")).toBeNull();
+  });
+
+  test("dashboard hints follow the role, and the owner's home suggests switching to Reception", () => {
+    const owner = hintFor("/dashboard", "owner")!;
+    expect(owner.text).toMatch(/Try switching to Reception/);
+    expect(owner.switchTo?.role).toBe("admin");
+    expect(hintFor("/dashboard", "admin")?.id).toBe("front-desk");
+    expect(hintFor("/dashboard", "therapist")?.id).toBe("therapist-home");
+    // The home hints are for the home page only, not every page under it.
+    expect(hintFor("/dashboard/invoices", "owner")).toBeNull();
+    expect(hintFor("/dashboard/kpis", "admin")?.id).toBe("not-allowed-kpis");
+    expect(hintFor("/dashboard/kpis", "owner")?.id).toBe("kpis");
+    expect(hintFor("/dashboard/messages", "admin")?.id).toBe("messages");
+    expect(hintFor("/dashboard/book", "therapist")?.id).toBe("therapist-book");
+    expect(hintFor("/dashboard/book", "owner")?.id).toBe("phone");
   });
 
   test("every guide picture was captured from the demo, exists, and is annotated", () => {

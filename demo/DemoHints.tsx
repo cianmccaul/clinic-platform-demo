@@ -11,6 +11,8 @@ import { displayCode } from "@/core/vouchers";
 import { fillField } from "./fill";
 import { hintFor, type Hint } from "./nav";
 import { getDb } from "./server";
+import type { DemoRole } from "./roles";
+import { switchRole } from "./switch-role";
 
 const KEY = "northbank-demo:hints-closed";
 const readClosed = (): string[] => {
@@ -28,8 +30,9 @@ function resolve(value: string) {
   return v ? displayCode(v.code) : "";
 }
 
-export function DemoHint({ pathname }: { pathname: string }) {
-  const hint = hintFor(pathname);
+/** `role`: on the dashboard, who the demo is signed in as (some hints are for one role). */
+export function DemoHint({ pathname, role }: { pathname: string; role?: DemoRole | null }) {
+  const hint = hintFor(pathname, role);
   const [closed, setClosed] = useState<string[] | null>(null);
   useEffect(() => setClosed(readClosed()), []);
   if (!hint || !closed || closed.includes(hint.id)) return null;
@@ -66,13 +69,18 @@ function HintCard({ hint, onClose }: { hint: Hint; onClose: () => void }) {
         <div className="demo-hint-body">
           <p className="demo-hint-title">{hint.title}</p>
           <p className="demo-hint-text">{hint.text}</p>
-          {(fills.length > 0 || hint.next) && (
+          {(fills.length > 0 || hint.next || hint.switchTo) && (
             <div className="demo-hint-actions">
               {fills.map((f) => (
                 <button key={f.label} type="button" className="demo-hint-fill" onClick={() => fillField(f.selector, resolve(f.value), { submit: f.submit })}>
                   {f.label}
                 </button>
               ))}
+              {hint.switchTo && (
+                <button type="button" className="demo-hint-fill demo-hint-switch" onClick={() => switchRole(hint.switchTo!.role)}>
+                  {hint.switchTo.label}
+                </button>
+              )}
               {hint.next && (
                 <a className="demo-hint-next" href={hint.next.href}>
                   {hint.next.label} <span aria-hidden="true">→</span>
