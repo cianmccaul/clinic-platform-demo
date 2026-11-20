@@ -118,7 +118,8 @@ export const HINTS: Hint[] = [
     next: { label: "Try booking a patient in", href: "/dashboard/book" },
   },
   {
-    id: "not-allowed-kpis", path: "/dashboard/kpis", roles: ["admin", "therapist"], title: "Not part of this role",
+    // Shown instead of the page's own hint on any page the role doesn't include (hintFor's `allowed`).
+    id: "not-allowed", path: "/dashboard/*", title: "Not part of this role",
     text: "This is what the live system shows when someone types the address of a page their role doesn't include. The figures were never sent: the server checks the role on every request, not just the sidebar.",
     switchTo: { role: "owner", label: "Switch to Owner" },
   },
@@ -203,8 +204,9 @@ export const HINTS: Hint[] = [
   },
 ];
 
-/** The hint for this address and role: the longest matching path. */
-export function hintFor(pathname: string, role?: DemoRole | null): Hint | null {
+/** The hint for this address and role: the longest matching path. `allowed: false`: the role can't open this page. */
+export function hintFor(pathname: string, role?: DemoRole | null, allowed = true): Hint | null {
+  if (!allowed) return HINTS.find((h) => h.id === "not-allowed") ?? null;
   const hits = HINTS.filter(
     (h) => (pathname === h.path || (!h.exact && h.path !== "/" && pathname.startsWith(`${h.path}/`))) && (!h.roles || (role != null && h.roles.includes(role))),
   );

@@ -1,5 +1,5 @@
 /**
- * Hub-made invoices (plan-2026-10-27-hub-invoices, agreed with Cian 27 Oct 2026).
+ * Hub-made invoices (plan-2026-10-27-hub-invoices, agreed 27 Oct 2026).
  *
  * Every payment the Hub takes (online booking, phone pay link, waitlist offer,
  * balance, no-show or late-cancel fee, extra on the day) gets an invoice from

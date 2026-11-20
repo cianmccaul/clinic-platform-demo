@@ -56,7 +56,7 @@ export const EXTRAS_SENTENCE =
  */
 export const PRIVACY_CONSENT_TITLE = "Privacy and Sharing of Information";
 
-/** The clinic's privacy notice (Cian, 15 Oct). NEXT_PUBLIC_PRIVACY_URL can override it. */
+/** The clinic's privacy notice (15 Oct). NEXT_PUBLIC_PRIVACY_URL can override it. */
 export const PRIVACY_URL = process.env.NEXT_PUBLIC_PRIVACY_URL || "https://northbank.example/privacy/";
 
 /** The privacy checkbox's own words, so a screen reader says what is being agreed to. */

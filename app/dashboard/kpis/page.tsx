@@ -8,7 +8,7 @@ import type { Card, Dir } from "@/core/kpi2-report";
 import type { KpiPayload } from "@/lib/kpi2";
 
 /**
- * Clinic KPIs v2 (Cian's report, 20 Oct 2026): every figure as an Insight
+ * Clinic KPIs v2 (the KPI report, 20 Oct 2026): every figure as an Insight
  * Card (number, compared with our own last 8 weeks, a 13-week trend, what it
  * means in people and euros, one thing to do, how far to trust it).
  * Owners and super admins only.

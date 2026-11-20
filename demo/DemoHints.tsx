@@ -31,8 +31,8 @@ function resolve(value: string) {
 }
 
 /** `role`: on the dashboard, who the demo is signed in as (some hints are for one role). */
-export function DemoHint({ pathname, role }: { pathname: string; role?: DemoRole | null }) {
-  const hint = hintFor(pathname, role);
+export function DemoHint({ pathname, role, allowed = true }: { pathname: string; role?: DemoRole | null; allowed?: boolean }) {
+  const hint = hintFor(pathname, role, allowed);
   const [closed, setClosed] = useState<string[] | null>(null);
   useEffect(() => setClosed(readClosed()), []);
   if (!hint || !closed || closed.includes(hint.id)) return null;

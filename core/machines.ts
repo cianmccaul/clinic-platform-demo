@@ -6,7 +6,7 @@
  * any that got through in Cliniko itself (part B).
  *
  * A treatment that uses a machine reserves it for the whole appointment.
- * A treatment listed under both machines reserves both (Cian, 30 Oct: the
+ * A treatment listed under both machines reserves both (30 Oct: the
  * therapist picks on the day, so neither may be busy).
  *
  * Type ids from Cliniko's /appointment_types, matched by "shockwave" or
@@ -27,12 +27,12 @@ export type MachineId = "shockwave" | "laser";
 export const MACHINES: Record<MachineId, { label: string; capacity: number; appointmentTypeIds: readonly string[] }> = {
   shockwave: {
     label: "Shockwave",
-    capacity: 1, // one machine (Cian, 30 Oct 2026)
+    capacity: 1, // one machine (30 Oct 2026)
     appointmentTypeIds: ["205", "210", "211"],
   },
   laser: {
     label: "Laser",
-    capacity: 1, // one machine (Cian, 30 Oct 2026)
+    capacity: 1, // one machine (30 Oct 2026)
     appointmentTypeIds: ["206", "212", "213"],
   },
 };

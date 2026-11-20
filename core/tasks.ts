@@ -1,5 +1,5 @@
 /**
- * The Clinic Tree tasks tab (decision 20 Oct 2026; Cian's research report).
+ * The Clinic Tree tasks tab (decision 20 Oct 2026, from a research report).
  * Pure, no I/O, unit-tested in tests/tasks.test.ts.
  *
  * - Reception / admin, owners and super admins use it. Anyone of them can

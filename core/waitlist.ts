@@ -175,7 +175,7 @@ export function clampUntilDay(todayDay: string, wantedUntil: string | undefined)
 
 /**
  * How a patient is told about their place and offers. Text only once texts are set up
- * (Cian, 27 Oct 2026: "text messages for waitlist, no email"), as long as they agreed to
+ * (27 Oct 2026: "text messages for waitlist, no email"), as long as they agreed to
  * texts and the number is a mobile. Until Twilio is set up, or as the fallback, email.
  */
 export function channelsFor(e: Pick<WaitlistEntry, "wantsSms" | "patient">, smsConfigured: boolean): ("email" | "sms")[] {

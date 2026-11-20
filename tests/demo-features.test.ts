@@ -281,7 +281,8 @@ describe("the demo's navigation, hints and help centre", () => {
     expect(hintFor("/dashboard", "therapist")?.id).toBe("therapist-home");
     // The home hints are for the home page only, not every page under it.
     expect(hintFor("/dashboard/invoices", "owner")).toBeNull();
-    expect(hintFor("/dashboard/kpis", "admin")?.id).toBe("not-allowed-kpis");
+    expect(hintFor("/dashboard/kpis", "admin", false)?.id).toBe("not-allowed");
+    expect(hintFor("/dashboard/messages", "therapist", false)?.id).toBe("not-allowed");
     expect(hintFor("/dashboard/kpis", "owner")?.id).toBe("kpis");
     expect(hintFor("/dashboard/messages", "admin")?.id).toBe("messages");
     expect(hintFor("/dashboard/book", "therapist")?.id).toBe("therapist-book");

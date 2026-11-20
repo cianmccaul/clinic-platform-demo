@@ -67,7 +67,7 @@ test("REQ-AUTH-004 only owners manage owners and super admins; nobody changes th
   assert.match(staffChangeRefusal({ actor: sa, target: owner, nextActive: false, activeOwnerCount: 2 }) ?? "", /Only an owner can/);
   assert.match(staffChangeRefusal({ actor: sa, target: s("sa2", "superadmin"), nextActive: false, activeOwnerCount: 1 }) ?? "", /Only an owner can/);
 
-  // Owner: can remove a super admin (the "if Cian leaves" case) and add owners.
+  // Owner: can remove a super admin (the "if the developer leaves" case) and add owners.
   assert.equal(staffChangeRefusal({ actor: owner, target: sa, nextActive: false, activeOwnerCount: 1 }), null);
   assert.equal(staffChangeRefusal({ actor: owner, target: null, nextRole: "owner", activeOwnerCount: 1 }), null);
 

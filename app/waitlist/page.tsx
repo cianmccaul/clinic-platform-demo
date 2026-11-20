@@ -16,7 +16,7 @@ import type { AppointmentType, Practitioner } from "@/components/booking/types";
  * you're waiting for, which days and times suit, your name, email and mobile.
  * When a time opens that fits, we text a link to book and pay for it (by email
  * until texts are set up); you have 2 hours to take it. Nothing is charged
- * until you pay. Texts only, no emails, once Twilio is live (Cian, 27 Oct 2026).
+ * until you pay. Texts only, no emails, once Twilio is live (27 Oct 2026).
  */
 const BUSINESS_ID_OVERRIDE = process.env.NEXT_PUBLIC_DEFAULT_BUSINESS_ID || null;
 const WEEK: { label: string; value: number }[] = [

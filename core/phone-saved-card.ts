@@ -6,7 +6,7 @@
  * another, 6 Oct), and only after staff tick that the patient agreed on this
  * call to pay this amount for this appointment. The card was saved under "I
  * authorise Northbank to … charge it … for future bookings I make" (confirmed
- * by Cian, 30 Oct 2026). Not MOTO (decision 20 Oct): an off-session charge of
+ * 30 Oct 2026). Not MOTO (decision 20 Oct): an off-session charge of
  * the saved card, as for extras.
  *
  * If the bank wants the patient to approve it, the same payment is kept and

@@ -1,5 +1,5 @@
 /**
- * KPI dashboard v2 (Cian's "Clinic KPI Dashboard" report, 20 Oct 2026).
+ * KPI dashboard v2 (the "Clinic KPI Dashboard" report, 20 Oct 2026).
  * Pure: lib/kpi2.ts reads Cliniko and the Hub, this works out every figure.
  * Unit-tested in tests/kpi2.test.ts.
  *

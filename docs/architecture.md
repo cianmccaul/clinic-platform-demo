@@ -101,7 +101,8 @@ Next.js and TypeScript on Vercel (Dublin region) · Stripe and Stripe Connect ·
 | Stripe and Connect | `demo/server/stripe.ts` and a pretend checkout page, with per-therapist accounts |
 | Redis and Postgres | The browser's local storage, so each visitor gets their own clinic |
 | Resend and Twilio | The Inbox in the demo bar. No texts in the demo, so offers and links go by email |
-| Passkey staff sign-in | Skipped: you're signed in as an owner |
+| Passkey staff sign-in | Skipped: you pick a role (owner, reception or therapist) with "Viewing as"; the pretend server checks it on every staff route |
 | Bookings, appointments, phone bookings, saved cards, pay links, past-visit payments, waitlist, invoices, KPIs | Working |
+| Call messages | Working, with made-up messages |
 | Vouchers, tasks, therapist stats, shifts, emails, team, timesheets, machine clashes | View-only, with sample data |
 | Card taken over the phone (Stripe Elements), gift voucher sales, PDFs | Not in the demo |

@@ -82,8 +82,8 @@ test("REQ-TS-005 only your own timesheets, unless you're reception, an owner or 
 });
 
 test("REQ-TS-006 the CSV opens in a spreadsheet and can't smuggle in formulas", () => {
-  const csv = toCsv([{ name: "Cian McCaul", ...e({ notes: '=HYPERLINK("x")' }) }]);
+  const csv = toCsv([{ name: "Ruth Doyle", ...e({ notes: '=HYPERLINK("x")' }) }]);
   const [head, line] = csv.trim().split("\r\n");
   assert.match(head, /"Name","Date","Type","Start","End","Unpaid break \(min\)","Payable \(h:mm\)","Payable \(hours\)","Notes"/);
-  assert.equal(line, `"Cian McCaul","2026-10-09","Worked","11:15","15:15","0","4:00","4.00","'=HYPERLINK(""x"")"`);
+  assert.equal(line, `"Ruth Doyle","2026-10-09","Worked","11:15","15:15","0","4:00","4.00","'=HYPERLINK(""x"")"`);
 });

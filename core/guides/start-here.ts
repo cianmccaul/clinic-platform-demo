@@ -22,7 +22,7 @@ export const START_HERE_GUIDES: Guide[] = [
       { type: "heading", text: "Finding your way around" },
       {
         type: "picture",
-        shot: { id: "dashboard-home", alt: "The dashboard's Overview: the sidebar grouped into Today, Payments, Performance and Team, the Needs you card, and the menu under your name. All three are marked." },
+        shot: { id: "dashboard-home", alt: "The dashboard's Overview: the sidebar grouped into Today, Payments, Performance and Team, last week's figures, and the menu under your name. All three are marked." },
         caption: "An owner's Overview. Reception see Front desk, and therapists see Home.",
       },
       {

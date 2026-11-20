@@ -9,7 +9,7 @@
  * - admin:      reception: bookings, phone bookings, refunds, extras, pausing online booking.
  *               Not the emergency redirect to Cliniko's booking page (owners and super admins).
  * - owner:      everything, including staff and super admins. Nothing is "developer only".
- * - superadmin: the technical role (Cian now, the next developer later): everything
+ * - superadmin: the technical role (the developer): everything
  *               except changing owners, so an owner can never be locked out.
  *
  * Patients have no login: book.northbank.example and the public help centre.
@@ -129,7 +129,7 @@ export type StaffSummary = { id: string; role: Role; active: boolean };
  *   so a super admin can never lock the owners out.
  * - Nobody changes or switches off themselves here (no accidental lock-out),
  *   except renaming: owners and super admins may change their own display
- *   name (Cian, 20 Oct 2026).
+ *   name (20 Oct 2026).
  * - The last active owner can't be removed or demoted.
  * Returns null when allowed, or the reason in plain words.
  */

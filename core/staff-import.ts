@@ -103,9 +103,9 @@ export function matchPractitioner(name: string, practitioners: Array<{ id: strin
 
 /**
  * The first accounts, from BOOTSTRAP_OWNER_EMAILS (used only while there are
- * no staff at all). Either plain emails, "clare@northbank.example,cian@x.ie" (all
+ * no staff at all). Either plain emails, "clare@northbank.example,tom@x.ie" (all
  * owners), or people separated by semicolons with an optional name and role:
- * "Clare Morgan <clare@northbank.example> owner; Cian McCaul <cian@x.ie> super admin".
+ * "Clare Morgan <clare@northbank.example> owner; Tom Hayes <tom@x.ie> super admin".
  * At least one owner is always made: if none is named, the first person is.
  */
 export function bootstrapPeople(value: string): Array<{ name: string; email: string; role: Role }> {

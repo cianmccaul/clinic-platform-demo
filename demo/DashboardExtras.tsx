@@ -8,12 +8,18 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useHq } from "@/components/dashboard/hq";
+import { currentPlace } from "@/core/nav";
+import { roleOpens } from "./switch-role";
 import { DemoHint } from "./DemoHints";
 import { PORTFOLIO_URL } from "./nav";
 
 export function DashboardHint() {
-  const role = useHq().me?.role;
-  return <DemoHint pathname={usePathname() ?? "/dashboard"} role={role === "owner" || role === "admin" || role === "therapist" ? role : null} />;
+  const pathname = usePathname() ?? "/dashboard";
+  const r = useHq().me?.role;
+  const role = r === "owner" || r === "admin" || r === "therapist" ? r : null;
+  // A page this role can't open shows "Not part of your role": the hint says why, not how to use the page.
+  const allowed = !role || !currentPlace(pathname) || roleOpens(role, pathname);
+  return <DemoHint pathname={pathname} role={role} allowed={allowed} />;
 }
 
 export function HqSidebarFoot() {

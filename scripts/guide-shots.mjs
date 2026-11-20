@@ -67,7 +67,9 @@ async function capture(page, device, id, marks, { top, bottom } = {}) {
   } else if (anchor) {
     await anchor.first().evaluate((el, toTop) => {
       const y = el.getBoundingClientRect().top + window.scrollY;
-      window.scrollTo(0, Math.max(0, y - (toTop ? 16 : 110)));
+      // The dashboard's top bar stays put over the page: keep the control below it.
+      const bar = document.querySelector(".hq-topbar")?.getBoundingClientRect().height ?? 0;
+      window.scrollTo(0, Math.max(0, y - bar - (toTop ? 16 : 110)));
     }, !!top);
   } else await page.evaluate(() => window.scrollTo(0, 0));
   await page.waitForTimeout(350);
@@ -163,7 +165,9 @@ await visit("phone", async (page, snap) => {
   await page.locator(".demo-notify-main").click();
   await page.locator('input[autocomplete="one-time-code"]').press("Enter");
   await page.locator("#past-payments").waitFor();
-  await snap("manage-bookings", [[button(page, "Change time").first(), "Move it to another time"], [button(page, "Cancel booking").first(), "Or cancel it"]], { top: page.locator("h1") });
+  // The first booking can be inside 24 hours (no buttons), so start from the first one that can still be moved.
+  const movable = button(page, "Change time").first().locator("xpath=ancestor::*[.//button[normalize-space()='Cancel booking']][1]");
+  await snap("manage-bookings", [[movable.getByRole("button", { name: "Change time" }), "Move it to another time"], [movable.getByRole("button", { name: "Cancel booking" }), "Or cancel it"]], { top: movable });
   await snap("manage-payments", [[page.locator(".payment-row").first(), "Each payment: what, when and which card"], [page.locator(".payment-row .badge").first(), "Refunds are marked"]], { top: page.locator("#past-payments") });
 });
 
@@ -199,17 +203,15 @@ await visit("phone", async (page, snap) => {
 console.log("Staff guides (desktop)");
 
 await visit("desktop", async (page, snap) => {
-  // Overview, a little taller so the Needs you card is in the picture with the figures.
+  // Overview, a little taller so the whole sidebar is in the picture. (Needs you is in the Front desk picture.)
   await page.setViewportSize({ width: SIZES.desktop.width, height: 980 });
   await page.goto(`${BASE}/dashboard`);
-  const needs = page.locator('section[aria-labelledby="hq-needs"]');
   await page.locator(".hq-stat").first().waitFor();
-  await needs.locator(".hq-needs-count").first().filter({ hasNotText: "…" }).waitFor();
   await snap("dashboard-home", [
     [page.locator(".hq-nav-group").nth(1), "Your pages, grouped: Today, Payments, Performance, Team"],
-    [needs, "What needs someone now"],
+    [page.locator(".hq-stat").first(), "Last week, against the usual range"],
     [page.locator(".hq-usermenu summary"), "Your sign-in, guides and signing out"],
-  ]);
+  ], { top: page.locator("body") });
   await page.setViewportSize(SIZES.desktop);
 
   await page.goto(`${BASE}/dashboard/messages`);
@@ -234,7 +236,12 @@ await visit("desktop", async (page, snap) => {
   await page.goto(`${BASE}/dashboard/bookings`);
   await button(page, "Charge an extra…").first().waitFor();
   await snap("bookings-day", [[page.locator("#admin-date"), "Pick a day"], [page.locator("#admin-email"), "Or search by the patient's email"], [button(page, "Pause online booking"), "Stop new online bookings in an emergency"]], { top: page.locator("h1") });
-  const first = page.locator("section.panel, .panel").filter({ has: button(page, "Charge an extra…") }).first();
+  // Later in the day today's bookings have all happened (no Cancel & refund), so look ahead a day at a time.
+  const first = page.locator("section.panel, .panel").filter({ has: button(page, "Charge an extra…") }).filter({ has: button(page, "Cancel & refund") }).first();
+  for (let d = 1; d <= 4 && !(await first.count()); d++) {
+    await page.locator("#admin-date").fill(new Date(Date.now() + d * 86_400_000).toISOString().slice(0, 10));
+    await page.waitForTimeout(900);
+  }
   await snap("bookings-actions", [[first.getByRole("button", { name: "Refund or waive…" }), "Refund, or waive a fee"], [first.getByRole("button", { name: "Charge an extra…" }), "Charge an extra the patient agreed to"], [first.getByRole("button", { name: "Cancel & refund" }), "Cancel and refund in full"]], { top: first });
 
   await page.goto(`${BASE}/dashboard/waitlist`);
