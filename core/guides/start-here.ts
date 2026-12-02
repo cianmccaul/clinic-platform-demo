@@ -22,16 +22,17 @@ export const START_HERE_GUIDES: Guide[] = [
       { type: "heading", text: "Finding your way around" },
       {
         type: "picture",
-        shot: { id: "dashboard-home", alt: "The dashboard's Overview: the sidebar grouped into Today, Payments, Performance and Team, last week's figures, and the menu under your name. All three are marked." },
+        shot: { id: "dashboard-home", alt: "The dashboard's Overview: the sidebar grouped into Today, Payments, Performance, Team and Clinic, last week's figures, and the menu under your name. All three are marked." },
         caption: "An owner's Overview. Reception see Front desk, and therapists see Home.",
       },
       {
         type: "list",
         items: [
-          "**The sidebar** lists only the pages your role includes, grouped as the day goes: **Today**, **Payments**, **Performance** and **Team**. A number beside an item is how many need someone (machine clashes, open call messages).",
-          "**Pages that belong together share one item** and show as tabs at the top: Appointments · Machine clashes, Invoices · Not invoiced yet, and Rota: Therapist shifts · Timesheets.",
+          "**The sidebar** lists only the pages your role includes, grouped as the day goes: **Today**, **Payments**, **Performance**, **Team** and **Clinic**. A number beside an item is how many need someone (machine clashes, open call messages, bookings not invoiced yet).",
+          "**Pages that belong together share one item** and show as tabs at the top: Appointments · Machine clashes, and Numbers: Clinic KPIs · Therapist stats · Weekly numbers.",
+          "**Clock in** at the top right, if your timesheets are on: it shows how long you've been clocked in, on every page.",
           "**Your home page** depends on your role. Owners: **Overview**, with last week's figures. Reception: **Front desk**, with what needs doing and quick links. Therapists: **Home**, with your own pages.",
-          "**The menu under your name**, at the foot of the sidebar: your sign-in, these guides, the emails the clinic sends, and signing out.",
+          "**The menu under your name**, at the foot of the sidebar: your sign-in, these guides, **What's new** (owners), the emails the clinic sends, and signing out.",
           "**Light or dark**: the button at the top right switches between following your device, dark and light.",
           "**On a phone**, the sidebar opens from the menu button at the top left.",
         ],
@@ -60,7 +61,7 @@ export const START_HERE_GUIDES: Guide[] = [
             shot: { id: "role-switch", alt: "The demo bar with Viewing as: Owner, Reception and Therapist. Reception is chosen and marked; the sidebar shows reception's pages." },
           },
           {
-            text: "**Reception** sees **Front desk**: what needs doing and quick links, with no KPIs or money totals. Clinic KPIs, Therapist stats, Marketing, Team and People & access aren't in the sidebar.",
+            text: "**Reception** sees **Front desk**: what needs doing and quick links, with no KPIs or money totals. Numbers, Rent statements, Marketing and People & access aren't in the sidebar.",
             shot: { id: "front-desk", alt: "Reception's Front desk: the Needs you card and the quick links, both marked." },
           },
           {

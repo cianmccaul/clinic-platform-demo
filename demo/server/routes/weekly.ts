@@ -1,5 +1,5 @@
 /**
- * Weekly numbers (production's app/api/admin/go-to and /therapists): owners and super admins (kpis:view), and only
+ * Weekly numbers (production's weekly numbers API and its therapists' route): owners and super admins (kpis:view), and only
  * while the weekly-numbers switch lets you see it (404 otherwise, demo/server/permissions.ts ROUTE_FEATURES).
  * GET ?view=week|month|quarter → { data }, or ?last=1 → last finished week for the Overview's card.
  * POST { action: "recalculate" | "notes" | "settings" }.

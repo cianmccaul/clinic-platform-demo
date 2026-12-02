@@ -40,7 +40,7 @@ test("REQ-LOOKUP-003 what was typed decides the search, from 3 characters", () =
   assert.equal(parseLookupQuery("   "), null);
   assert.deepEqual(parseLookupQuery("Gallagher"), { kind: "name", first: null, last: "Gallagher" });
   assert.deepEqual(parseLookupQuery("  Niamh   Gallagher "), { kind: "name", first: "Niamh", last: "Gallagher" });
-  assert.deepEqual(parseLookupQuery("Mary Anne O'Brien"), { kind: "name", first: "Mary", last: "O'Brien" });
+  assert.deepEqual(parseLookupQuery("Mary Kate O'Brien"), { kind: "name", first: "Mary", last: "O'Brien" });
   for (const raw of ["2/4/1958", "02/04/1958", "2-4-1958", "2 4 1958", "1958-04-02", "2.4.1958"]) {
     assert.deepEqual(parseLookupQuery(raw), { kind: "dob", dateOfBirth: "1958-04-02" }, raw);
   }
@@ -55,7 +55,7 @@ test("REQ-LOOKUP-003 Cliniko filters; a phone number isn't something Cliniko can
   assert.deepEqual(clinikoFilters({ kind: "name", first: null, last: "Gallagher" }), ["last_name:~Gallagher"]);
   assert.deepEqual(clinikoFilters({ kind: "name", first: "Niamh", last: "Gall%a_gher" }), ["last_name:~Gallagher", "first_name:~Niamh"]);
   assert.deepEqual(clinikoFilters({ kind: "dob", dateOfBirth: "1958-04-02" }), ["date_of_birth:=1958-04-02"]);
-  assert.deepEqual(clinikoFilters({ kind: "email", email: "a@b.ie" }), ["email:=a@b.ie"]);
+  assert.deepEqual(clinikoFilters({ kind: "email", email: "a@b.example" }), ["email:=a@b.example"]);
   assert.equal(clinikoFilters({ kind: "phone", mobile: "+353871234567" }), null);
 });
 

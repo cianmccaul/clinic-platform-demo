@@ -59,5 +59,5 @@ test("euro input", () => {
 
 test("the Cliniko note says where the money went", () => {
   assert.match(visitPaidNote({ amount: "€65.00", destination: "clinic", ref: "pi_1", by: "Clare Morgan (Owner)" }), /Northbank's Stripe.*pi_1/);
-  assert.match(visitPaidNote({ amount: "€65.00", destination: "therapist", ref: "pi_2", by: "Aoife (Therapist)" }), /therapist's Stripe/);
+  assert.match(visitPaidNote({ amount: "€65.00", destination: "therapist", ref: "pi_2", by: "Orla (Therapist)" }), /therapist's Stripe/);
 });

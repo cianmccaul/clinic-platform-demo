@@ -9,7 +9,7 @@ import {
   packagePct, targetBand, targetsLookOff, therapistCopyCells, tsv, utilisationPct,
   type Band, type ClinicKey, type Figures, type Gold, type GoldKey, type WeeklySettings, type PeriodKind,
 } from "@/core/weekly-numbers";
-import type { Cached, WeeklyPayload as GoToPayload, WeekNotes } from "@/demo/server/weekly";
+import type { Cached, WeeklyPayload, WeekNotes } from "@/demo/server/weekly";
 
 /**
  * Weekly numbers (core/weekly-numbers.ts): the clinic's top 10 numbers, week by week, and the same per therapist,
@@ -50,8 +50,8 @@ async function copy(text: string) {
 
 export function WeeklyNumbers({ tab }: { tab: "clinic" | "therapists" }) {
   const [view, setView] = useState<PeriodKind>("week");
-  const [d, setD] = useState<GoToPayload | null>(null);
-  const [weeks, setWeeks] = useState<GoToPayload | null>(null); // therapists' 8-week trends
+  const [d, setD] = useState<WeeklyPayload | null>(null);
+  const [weeks, setWeeks] = useState<WeeklyPayload | null>(null); // therapists' 8-week trends
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
@@ -68,8 +68,8 @@ export function WeeklyNumbers({ tab }: { tab: "clinic" | "therapists" }) {
       try {
         const j = recalculate ? await call("/api/admin/weekly-numbers", { action: "recalculate", view }) : await call(`${base}?view=${view}`);
         // Recalculate answers with the clinic figures; the therapists' page reads its own afterwards.
-        const data: GoToPayload = recalculate && tab === "therapists" ? (await call(`${base}?view=${view}`)).data : j.data;
-        const trend: GoToPayload | null = tab === "therapists" ? (view === "week" ? data : (await call(`${base}?view=week`)).data) : null;
+        const data: WeeklyPayload = recalculate && tab === "therapists" ? (await call(`${base}?view=${view}`)).data : j.data;
+        const trend: WeeklyPayload | null = tab === "therapists" ? (view === "week" ? data : (await call(`${base}?view=week`)).data) : null;
         if (wanted.current !== want) return;
         setD(data);
         setWeeks(trend);
@@ -153,7 +153,7 @@ export function WeeklyNumbers({ tab }: { tab: "clinic" | "therapists" }) {
 
 const clinicValue = (f: Figures, key: ClinicKey, notes?: WeekNotes) => (key === "reviews" ? notes?.reviews ?? null : f[key]);
 
-function Clinic({ d, selected, onPick, onNotice, onError, onSaved }: { d: GoToPayload; selected: Cached | null; onPick: (k: string) => void; onNotice: (m: string) => void; onError: (m: string) => void; onSaved: () => void }) {
+function Clinic({ d, selected, onPick, onNotice, onError, onSaved }: { d: WeeklyPayload; selected: Cached | null; onPick: (k: string) => void; onNotice: (m: string) => void; onError: (m: string) => void; onSaved: () => void }) {
   const weekly = d.kind === "week";
   const off = CLINIC_COLUMNS.filter((c) => targetsLookOff(d.settings.targets[c.key], c.lowerBetter));
   return (
@@ -233,7 +233,7 @@ function Clinic({ d, selected, onPick, onNotice, onError, onSaved }: { d: GoToPa
   );
 }
 
-function ClinicPeriod({ d, p, onNotice, onError, onSaved }: { d: GoToPayload; p: Cached; onNotice: (m: string) => void; onError: (m: string) => void; onSaved: () => void }) {
+function ClinicPeriod({ d, p, onNotice, onError, onSaved }: { d: WeeklyPayload; p: Cached; onNotice: (m: string) => void; onError: (m: string) => void; onSaved: () => void }) {
   const notes = d.notes[p.period.key];
   const weekly = d.kind === "week";
   const [reviews, setReviews] = useState(notes?.reviews == null ? "" : String(notes.reviews));
@@ -355,7 +355,7 @@ function GoldCell({ k, v, text }: { k: GoldKey; v: number | null; text: string }
   );
 }
 
-function Therapists({ d, weeks, selected, onPick, onNotice }: { d: GoToPayload; weeks: GoToPayload | null; selected: Cached | null; onPick: (k: string) => void; onNotice: (m: string) => void }) {
+function Therapists({ d, weeks, selected, onPick, onNotice }: { d: WeeklyPayload; weeks: WeeklyPayload | null; selected: Cached | null; onPick: (k: string) => void; onNotice: (m: string) => void }) {
   if (!selected) return <p className="secondary">No periods yet.</p>;
   const name = (pid: string) => d.names[pid] ?? (pid === "unknown" ? "No practitioner" : "Therapist");
   const rows = Object.entries(selected.therapists).sort(([a], [b]) => name(a).localeCompare(name(b)));
@@ -454,7 +454,7 @@ function Therapists({ d, weeks, selected, onPick, onNotice }: { d: GoToPayload; 
 
 // ---------- settings and definitions ----------
 
-function Settings({ d, onSaved, onError }: { d: GoToPayload; onSaved: (m: string) => void; onError: (m: string) => void }) {
+function Settings({ d, onSaved, onError }: { d: WeeklyPayload; onSaved: (m: string) => void; onError: (m: string) => void }) {
   const [s, setS] = useState<WeeklySettings>(d.settings);
   const [ia, setIa] = useState(d.settings.iaPatterns.join("\n"));
   const [pkg, setPkg] = useState(d.settings.packagePatterns.join("\n"));

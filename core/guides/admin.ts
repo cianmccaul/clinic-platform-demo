@@ -53,8 +53,8 @@ export const ADMIN_GUIDES: Guide[] = [
     slug: "phone-booking",
     audience: "admin",
     title: "Book a patient by phone",
-    summary: "The patient's five steps, then a payment link by text or email, or their saved card.",
-    updated: "2026-11-14",
+    summary: "The patient's five steps, then a payment link by text or email, or their saved card. Some return patients need no payment.",
+    updated: "2026-12-02",
     blocks: [
       {
         type: "steps",
@@ -71,6 +71,10 @@ export const ADMIN_GUIDES: Guide[] = [
             text: "Send a **payment link** by text or email. The time is held for two hours, and the appointment is made as soon as they pay.",
             more: ["A returning patient can pay with their saved card instead, once they agree on the call."],
             shot: { id: "phone-pay", alt: "The payment step for a phone booking: Text them a payment link is marked, with the send button." },
+          },
+          {
+            text: "Some therapists' return patients book without paying (an owner switches it on under People & access › Payment rules). Then the last step is **Review and book**, it says **No payment needed (return patient)**, and you press **Book (no payment needed)**: it goes straight into the diary.",
+            shot: { id: "phone-free", alt: "The last step of a phone booking with Lucy Chen: No payment needed (return patient) and the Book (no payment needed) button, marked." },
           },
         ],
       },

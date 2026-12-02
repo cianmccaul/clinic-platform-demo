@@ -27,6 +27,8 @@ const SIZES = { phone: { width: 390, height: 760 }, desktop: { width: 1040, heig
 const HIDE_HINT = ".demo-hint, .demo-sidebar, .demo-notify-region:empty { display: none !important; } body { padding-left: 0 !important; } .site-header { position: static !important; }";
 const HIDE = `.demo-bar { display: none !important; } ${HIDE_HINT}`;
 const ROLE_COOKIE = "northbank-demo-role";
+const FEATURES_COOKIE = "northbank-demo-features";
+const STOCK_ON = { "stock-shop": { state: "on" }, "weekly-numbers": { state: "trying" }, "weekly-numbers-therapists": { state: "trying" } };
 const STORE = "northbank-demo:v6";
 const JACK = "jack.murphy@example.com";
 const MAEVE = "maeve.lynch@example.com";
@@ -40,9 +42,11 @@ const problems = [];
  * A fresh visitor (their own freshly seeded clinic) at phone or desktop size, in light mode.
  * `role`: who the dashboard is signed in as ("Viewing as"); `bar`: keep the demo bar in the picture.
  */
-async function visit(device, run, { role = "owner", bar = false } = {}) {
+async function visit(device, run, { role = "owner", bar = false, features = null } = {}) {
   const context = await browser.newContext({ viewport: SIZES[device], deviceScaleFactor: 2, reducedMotion: "reduce", colorScheme: "light" });
   await context.addCookies([{ name: ROLE_COOKIE, value: role, url: BASE }]);
+  // The new features' switches (demo/features.ts): left out, the demo's defaults (Stock shop and Weekly numbers on Trying).
+  if (features) await context.addCookies([{ name: FEATURES_COOKIE, value: encodeURIComponent(JSON.stringify(features)), url: BASE }]);
   await context.addInitScript((css) => {
     const add = () => document.head.appendChild(Object.assign(document.createElement("style"), { textContent: css }));
     if (document.head) add();
@@ -287,7 +291,7 @@ await visit("desktop", async (page, snap) => {
 await visit("desktop", async (page, snap) => {
   await page.goto(`${BASE}/dashboard`);
   await page.locator('.demo-role-option[aria-pressed="true"]').waitFor();
-  await snap("role-switch", [[page.locator(".demo-role"), "Choose who you are"], [page.locator(".hq-nav"), "Reception's sidebar: no owner pages"]], { top: page.locator("body") });
+  await snap("role-switch", [[page.locator(".demo-role"), "Choose who you are"], [page.locator(".hq-nav-group").nth(1), "Reception's sidebar: no owner pages"]], { top: page.locator("body") });
   const needs = page.locator('section[aria-labelledby="hq-needs"]');
   await needs.locator(".hq-needs-count").first().filter({ hasNotText: "…" }).waitFor();
   await page.addStyleTag({ content: ".demo-bar { display: none !important; }" });
@@ -314,6 +318,132 @@ await visit("phone", async (page, snap) => {
   await page.locator("button.slot").first().waitFor();
   await snap("rebook", [[page.locator("button.slot").first(), "Pick another time: no need to pay again"]], { top: page.locator("h1") });
 });
+
+console.log("December: rent statements, weekly numbers, What's new, clock in (desktop, owner)");
+
+await visit("desktop", async (page, snap) => {
+  await page.goto(`${BASE}/dashboard/whats-new`);
+  const card = page.locator("article.hq-feature").first();
+  await card.waitFor();
+  await snap("whats-new", [[card.locator("fieldset.hq-switch"), "Off, Trying (owners only) or On (everyone it's for)"]], { top: card });
+
+  await page.setViewportSize({ width: 1360, height: 900 });
+  await page.goto(`${BASE}/dashboard/rent`);
+  const tom = page.locator("tr").filter({ hasText: "Tom Hayes" });
+  await tom.waitFor();
+  await snap("rent-list", [[tom.locator(".badge.is-warn").first(), "Visits not invoiced yet: the rent would come out low"], [tom.getByRole("button", { name: "Send" }), "Send this therapist's statement"]], { top: page.locator("tr").filter({ hasText: "Lucy Chen" }) });
+  await page.locator("tr").filter({ hasText: "Lucy Chen" }).getByRole("button", { name: "Edit" }).click();
+  const panel = page.locator("section.tstmt");
+  await panel.waitFor();
+  await snap("rent-edit", [[panel.locator('input[id^="adjustment-l-"]').first(), "A credit or extra charge, with what it's for"], [panel.getByRole("button", { name: "Save statement" }), "Save it"]], { top: panel.locator("h3").first() });
+  await tom.getByRole("button", { name: "Send" }).click();
+  const dialog = page.locator("dialog.confirm-dialog[open]");
+  await dialog.waitFor();
+  await snap("rent-confirm", [[dialog.getByRole("button", { name: "Send" }), "Check who it goes to, then send"]], { top: page.locator("body") });
+  await dialog.getByRole("button", { name: "Cancel" }).click();
+  await page.setViewportSize(SIZES.desktop);
+
+  await page.goto(`${BASE}/dashboard/weekly`);
+  const table = page.locator("#gt-clinic");
+  await table.waitFor();
+  const red = page.locator("tbody tr").filter({ has: page.locator(".badge.is-bad") }).nth(2);
+  await snap("weekly-clinic", [[page.locator(".kpi-periods"), "Weeks, months or quarters"], [red.locator("th"), "A red week: below the baseline"]], { top: page.locator(".tstats-bar") });
+  await page.locator("tbody tr").nth(1).locator("th button").click();
+  const tiles = page.locator("#gt-period");
+  await tiles.waitFor();
+  await page.setViewportSize({ width: SIZES.desktop.width, height: 1000 });
+  await snap("weekly-week", [[page.locator(".kpi-tiles"), "Against the gold standards"], [button(page, "Copy numbers"), "Copy the ten numbers for the spreadsheet"]], { top: tiles });
+
+  await page.setViewportSize({ width: 1360, height: 900 });
+  await page.goto(`${BASE}/dashboard/weekly/therapists`);
+  const problem = page.locator("td span.secondary", { hasText: "Follow-up problem" }).first();
+  await problem.waitFor();
+  // The table scrolls sideways inside its box: bring the note into view.
+  await problem.evaluate((el) => {
+    const wrap = el.closest(".table-wrap");
+    if (wrap) wrap.scrollLeft = Math.max(0, el.getBoundingClientRect().left - wrap.getBoundingClientRect().left + wrap.scrollLeft - 640);
+  });
+  await snap("weekly-therapists", [[problem, "Where a red number points"]], { top: page.locator("#gt-ther") });
+  await page.setViewportSize(SIZES.desktop);
+
+  await page.goto(`${BASE}/dashboard/timesheets`);
+  await page.locator(".hq-clock").waitFor();
+  await page.locator(".hq-clock").click();
+  await page.locator(".hq-clock.is-on").waitFor();
+  await snap("clock-in", [[page.locator(".hq-clock"), "Clocked in: how long so far. Press to clock out"]], { top: page.locator("body") });
+});
+
+console.log("December: stock shop (phone), switched On");
+
+await visit("phone", async (page, snap) => {
+  await page.goto(`${BASE}/dashboard/stock/st01`);
+  await page.locator(".stock-btn-low").first().waitFor();
+  await snap("stock-item", [[page.locator(".stock-btn-low").first(), "Running low"], [page.locator(".stock-btn-out").first(), "We're out"]], { top: page.locator(".stock-card") });
+}, { role: "therapist", features: STOCK_ON });
+
+await visit("phone", async (page, snap) => {
+  await page.goto(`${BASE}/dashboard/stock/count`);
+  await button(page, /^Everything/).click();
+  const num = page.locator(".stock-count-number");
+  await num.waitFor();
+  await num.fill("7");
+  await snap("stock-count", [[num, "How many there are"], [button(page, /^Next item/), "Saved as you go"]], { top: page.locator(".stock-count") });
+}, { role: "admin", features: STOCK_ON });
+
+console.log("December: return patients with nothing to pay");
+
+await visit("phone", async (page, snap) => {
+  await page.goto(`${BASE}/`);
+  await button(page, /Massage/).first().click();
+  await button(page, /^Return Patient/).click();
+  const lucy = page.locator("button.option").filter({ hasText: /Lucy/ }).first();
+  await page.locator("main button").filter({ hasText: /^60\s*mins/ }).first().click();
+  await lucy.waitFor();
+  await lucy.click();
+  await page.locator("button.slot").first().click();
+  await button(page, /^Continue/).first().click();
+  await detailsOnFile(page, MAEVE);
+  await tickBoxes(page);
+  await snap("book-free", [[page.locator(".amount-due").first(), "Nothing to pay online", true], [button(page, "Confirm booking"), "Confirm the booking"]], { bottom: button(page, "Confirm booking") });
+});
+
+await visit("desktop", async (page, snap) => {
+  await page.goto(`${BASE}/dashboard/book`);
+  await page.locator("#patient-lookup").fill("Maeve Lynch");
+  const found = page.locator("main button").filter({ hasText: "Maeve Lynch" }).first();
+  await found.click();
+  await button(page, /Massage/).first().click();
+  await button(page, /^Return Patient/).click();
+  const lucy = page.locator("button.option").filter({ hasText: /Lucy/ }).first();
+  await page.locator("main button").filter({ hasText: /^60\s*mins/ }).first().click();
+  await lucy.click();
+  await page.locator("button.slot").first().click();
+  await button(page, /^Continue/).first().click();
+  await page.getByRole("heading", { name: /details/i }).first().waitFor();
+  await button(page, /^Continue/).last().click();
+  const book = button(page, "Book (no payment needed)");
+  await book.waitFor();
+  await snap("phone-free", [[page.getByText("No payment needed (return patient)"), "Nothing to take"], [book, "Straight into the diary"]], { top: page.locator("h1") });
+}, { role: "admin" });
+
+// What's new's cards: a real picture of each feature that has a page, from this demo.
+console.log("What's new cards");
+const CARDS = { "stock-shop": "/dashboard/stock", "weekly-numbers": "/dashboard/weekly", "weekly-numbers-therapists": "/dashboard/weekly/therapists" };
+mkdirSync(join(ROOT, "public", "whats-new"), { recursive: true });
+for (const [key, path] of Object.entries(CARDS)) {
+  const context = await browser.newContext({ viewport: { width: 1560, height: 560 }, deviceScaleFactor: 1, reducedMotion: "reduce", colorScheme: "light" });
+  await context.addCookies([{ name: ROLE_COOKIE, value: "owner", url: BASE }]);
+  await context.addInitScript((css) => document.addEventListener("DOMContentLoaded", () => document.head.appendChild(Object.assign(document.createElement("style"), { textContent: css }))), HIDE);
+  const page = await context.newPage();
+  await page.goto(`${BASE}${path}`);
+  await page.locator(path === "/dashboard/stock" ? ".stock-card" : "table").first().waitFor();
+  await page.waitForTimeout(900);
+  if (path !== "/dashboard/stock") await page.locator(path.endsWith("therapists") ? "#gt-ther" : "#gt-clinic").evaluate((el) => window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - 90));
+  // The page itself, without the sidebar: the card shows what the feature looks like.
+  await page.screenshot({ path: join(ROOT, "public", "whats-new", `${key}.png`), clip: await page.locator(".hq-main").evaluate((el) => { const r = el.getBoundingClientRect(); return { x: r.x, y: 0, width: r.width, height: Math.min(560, window.innerHeight) }; }) });
+  console.log(`  whats-new/${key}.png`);
+  await context.close();
+}
 
 await browser.close();
 

@@ -240,12 +240,17 @@
   display: grid;
   place-items: center;
   aspect-ratio: 1;
+  min-width: 0;
+  overflow: hidden;
   background: #ffffff;
   border-bottom: 1px solid var(--stock-line);
 }
 .stock .stock-photo img {
   width: 100%;
   height: 100%;
+  max-width: 100%;
+  max-height: 100%;
+  min-width: 0;
   object-fit: contain;
 }
 .stock .stock-photo span {
@@ -301,6 +306,13 @@
     border-bottom: 0;
     border-right: 1px solid var(--stock-line);
     align-self: stretch;
+    /* Stretched to the card's height, a square photo would be wider than its 96px column. */
+    aspect-ratio: auto;
+    width: 96px;
+    padding: 8px;
+  }
+  .stock .stock-photo img {
+    height: auto;
   }
 }
 
@@ -702,4 +714,20 @@
   cursor: pointer;
   overflow-wrap: anywhere;
   text-align: left;
+}
+
+/* Demo: on a narrow screen the A4 sheet becomes one column of labels (printing still uses the A4 layout above), and
+   form fields never push past the edge. */
+@media screen and (max-width: 860px) {
+  .stock-labels {
+    width: 100%;
+    grid-template-columns: repeat(auto-fill, minmax(63.5mm, 1fr));
+    padding: 4mm;
+  }
+}
+.stock .stock-form label,
+.stock .stock-form input,
+.stock .stock-form select {
+  min-width: 0;
+  max-width: 100%;
 }

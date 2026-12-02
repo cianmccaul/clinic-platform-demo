@@ -3,8 +3,8 @@
  * then add them all. Pure and unit-tested; lib/staff.ts does the adding.
  *
  * A line is "Name, email, role" (commas, tabs or " - " between them). The
- * email can also sit anywhere in the line, e.g. "Sarah Byrne: sarah@x.ie
- * (therapist)" or a Markdown "[a@x.ie](mailto:a@x.ie)" link pasted from a doc.
+ * email can also sit anywhere in the line, e.g. "Sarah Byrne: sarah@x.example
+ * (therapist)" or a Markdown "[a@x.example](mailto:a@x.example)" link pasted from a doc.
  */
 import type { Role } from "./roles.ts";
 
@@ -28,7 +28,7 @@ const EMAIL = /[A-Z0-9._%+'-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i;
 export function parseStaffLines(text: string, defaultRole: Role | null = null): ImportLine[] {
   const out: ImportLine[] = [];
   text.split(/\r?\n/).forEach((raw, i) => {
-    // Markdown links from a pasted doc: "[a@x.ie](mailto:a@x.ie)" → "a@x.ie"
+    // Markdown links from a pasted doc: "[a@x.example](mailto:a@x.example)" → "a@x.example"
     const line = raw.replace(/\[([^\]]*)\]\(mailto:[^)]*\)/gi, "$1").trim();
     if (!line) return;
     const m = line.match(EMAIL);
@@ -103,9 +103,9 @@ export function matchPractitioner(name: string, practitioners: Array<{ id: strin
 
 /**
  * The first accounts, from BOOTSTRAP_OWNER_EMAILS (used only while there are
- * no staff at all). Either plain emails, "clare@northbank.example,tom@x.ie" (all
+ * no staff at all). Either plain emails, "clare@northbank.example,tom@x.example" (all
  * owners), or people separated by semicolons with an optional name and role:
- * "Clare Morgan <clare@northbank.example> owner; Tom Hayes <tom@x.ie> super admin".
+ * "Clare Morgan <clare@northbank.example> owner; Tom Hayes <tom@x.example> super admin".
  * At least one owner is always made: if none is named, the first person is.
  */
 export function bootstrapPeople(value: string): Array<{ name: string; email: string; role: Role }> {

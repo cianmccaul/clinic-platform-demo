@@ -146,12 +146,12 @@ test("REQ-VOU-010 Vaoucher import: code, amount left, expiry date, optional name
 });
 
 test("REQ-VOU-011 the emails carry what the law needs in writing: bought, valid until, how long it can be used", () => {
-  const v = { code: "NB7KQ4X9TP2HR" + checkChar("7KQ4X9TP2HR"), amountMinor: 7500, purchaseDay: "2026-11-20", expiresOn: "2031-11-20", buyerName: "Aoife Byrne", recipientName: "Sean Byrne", message: "Happy Christmas!" };
+  const v = { code: "NB7KQ4X9TP2HR" + checkChar("7KQ4X9TP2HR"), amountMinor: 7500, purchaseDay: "2026-11-20", expiresOn: "2031-11-20", buyerName: "Orla Byrne", recipientName: "Sean Byrne", message: "Happy Christmas!" };
   const buyer = voucherEmail(v, "buyer", { sentToRecipient: "sean@example.com" });
   assert.match(buyer.subject, /Thank you: your Northbank gift voucher \(€75\.00\)/);
   for (const re of [/Bought: 20 November 2026/, /Valid until: 20 November 2031/, /any time from the day it was bought until then/, /NB-7KQ4-X9TP/, /emailed the voucher to Sean Byrne at sean@example\.com/, /01 555 0100/]) assert.match(buyer.text, re);
   const them = voucherEmail(v, "recipient");
-  assert.match(them.subject, /^Aoife sent you a Northbank gift voucher \(€75\.00\)$/);
+  assert.match(them.subject, /^Orla sent you a Northbank gift voucher \(€75\.00\)$/);
   assert.match(them.text, /Hi Sean/);
   assert.match(them.text, /Their message: "Happy Christmas!"/);
   assert.match(them.text, /Valid until: 20 November 2031/);

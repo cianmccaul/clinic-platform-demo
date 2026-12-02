@@ -59,10 +59,10 @@ test("REQ-INV-005 lines say what the payment was for", () => {
 
 test("REQ-INV-006 reference numbers and the email words", () => {
   assert.equal(refsText([{ name: "CORU", number: "PH012345" }, { name: "VHI", number: " 778 " }, { name: "Laya", number: "" }]), "CORU PH012345 · VHI 778");
-  const inv = { kind: "invoice" as const, number: "NB-W-000012", patient: { name: "Aoife Byrne", email: "a@b.ie" }, lines: [{ description: "Physiotherapy", day: "2026-11-05", amountMinor: 8500 }], totalMinor: 8500 };
+  const inv = { kind: "invoice" as const, number: "NB-W-000012", patient: { name: "Orla Byrne", email: "a@b.example" }, lines: [{ description: "Physiotherapy", day: "2026-11-05", amountMinor: 8500 }], totalMinor: 8500 };
   const m = invoiceEmail(inv);
   assert.equal(m.subject, "Invoice #NB-W-000012 - Northbank Physio");
-  assert.match(m.text, /^Hi Aoife,\n\nAttached is your invoice from Northbank Physio for Physiotherapy on 5 November 2026\./);
+  assert.match(m.text, /^Hi Orla,\n\nAttached is your invoice from Northbank Physio for Physiotherapy on 5 November 2026\./);
   assert.match(m.text, /This invoice has already been paid\./);
   const cn = invoiceEmail({ ...inv, kind: "credit_note", number: "NB-W-000013", totalMinor: -8500, originalNumber: "NB-W-000012" });
   assert.equal(cn.subject, "Credit note #NB-W-000013 - Northbank Physio");

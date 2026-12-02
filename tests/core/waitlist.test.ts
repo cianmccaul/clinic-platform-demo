@@ -8,7 +8,7 @@ import {
 const entry = (over: Partial<WaitlistEntry> = {}): WaitlistEntry => ({
   id: "e1", status: "active", createdAt: "2026-10-26T09:00:00Z", practitionerId: "1", appointmentTypeId: "10", appointmentTypeName: "Physio",
   businessId: "5", fromDay: "2026-10-27", untilDay: "2026-12-20", days: [], parts: [], wantsSms: false,
-  patient: { firstName: "Aoife", lastName: "Byrne", email: "a@example.com", phone: "087 123 4567" }, offerLog: [], ignoredInRow: 0, ...over,
+  patient: { firstName: "Orla", lastName: "Byrne", email: "a@example.com", phone: "087 123 4567" }, offerLog: [], ignoredInRow: 0, ...over,
 });
 const NOW = Date.parse("2026-10-27T09:00:00Z"); // 09:00 Irish time (GMT after 25 Oct)
 
@@ -99,7 +99,7 @@ test("REQ-WAIT-006 text only once texts are set up (27 Oct); email until then, w
   assert.deepEqual(channelsFor(entry({ wantsSms: true }), false), ["email"]);
   assert.deepEqual(channelsFor(entry({ wantsSms: false }), true), ["email"]);
   assert.deepEqual(channelsFor(entry({ wantsSms: true }), true), ["sms"]);
-  assert.deepEqual(channelsFor(entry({ wantsSms: true, patient: { firstName: "A", lastName: "B", email: "a@b.ie", phone: "01 555 0100" } }), true), ["email"]);
+  assert.deepEqual(channelsFor(entry({ wantsSms: true, patient: { firstName: "A", lastName: "B", email: "a@b.example", phone: "01 555 0100" } }), true), ["email"]);
 });
 
 test("REQ-WAIT-006 the text carries only the link and the date, never the treatment", () => {
@@ -128,7 +128,7 @@ test("REQ-WAIT-006 the texts are plain characters and fit one text (offer) / two
 });
 
 test("REQ-WAIT-020 (audit M6) waitlist texts go to Irish mobiles only; other numbers are told by email", () => {
-  const withPhone = (phone: string) => entry({ wantsSms: true, patient: { firstName: "A", lastName: "B", email: "a@b.ie", phone } });
+  const withPhone = (phone: string) => entry({ wantsSms: true, patient: { firstName: "A", lastName: "B", email: "a@b.example", phone } });
   assert.deepEqual(channelsFor(withPhone("+353 87 123 4567"), true), ["sms"]);
   assert.deepEqual(channelsFor(withPhone("0871234567"), true), ["sms"]);
   assert.deepEqual(channelsFor(withPhone("+44 7700 900123"), true), ["email"]);

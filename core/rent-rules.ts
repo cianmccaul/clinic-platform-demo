@@ -49,7 +49,7 @@ export type TherapistRules = {
   roomHourly?: number;
   /** Hourly on Sundays; blank means the weekday rate. */
   roomHourlySunday?: number;
-  /** Where their monthly statement goes ("a@x.ie, b@y.ie"). */
+  /** Where their monthly statement goes ("a@x.example, b@y.example"). */
   statementEmail?: string;
   /** No monthly statement (not working at the moment, or pays a flat direct debit). */
   noStatement?: boolean;

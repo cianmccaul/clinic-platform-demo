@@ -1,5 +1,5 @@
 /**
- * Weekly numbers in the demo (production's lib/go-to-numbers.ts): the real figures (core/weekly-numbers.ts), worked out
+ * Weekly numbers in the demo (production reads Cliniko for these): the real figures (core/weekly-numbers.ts), worked out
  * from a made-up diary of the last 16 weeks and the next few. The demo stores only a fortnight of real-looking
  * appointments, so this history is generated: the same all week (seeded by the week), never saved.
  *

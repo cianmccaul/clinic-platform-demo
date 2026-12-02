@@ -421,7 +421,7 @@ export const EMAIL_TEMPLATES = {
       SIGN_OFF,
     vars: [
       { ...FIRST, label: "Their first name" },
-      { name: "buyer_name", label: "Buyer's full name", sample: "John Murphy", fallback: "Someone" },
+      { name: "buyer_name", label: "Buyer's full name", sample: "Jack Murphy", fallback: "Someone" },
       { name: "buyer_first_name", label: "Buyer's first name", sample: "John", fallback: "Someone" },
       AMOUNT,
       { name: "message", label: "The buyer's message", sample: "Happy birthday! Enjoy a massage.", optional: true },

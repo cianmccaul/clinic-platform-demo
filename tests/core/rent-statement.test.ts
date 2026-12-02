@@ -105,8 +105,8 @@ test("REQ-RENT-010 filename, email words, address lists, line checks", () => {
   const e = statementEmail({ name: "Nora Quinn", month: "2026-11" });
   assert.equal(e.subject, "Your Northbank statement for November 2026");
   assert.match(e.text, /^Hi Nora,\n\nPlease see your invoice attached for November 2026\./);
-  assert.equal(emailListText("B@x.ie; a@y.ie b@x.ie"), "b@x.ie, a@y.ie");
-  assert.match(emailListProblem("a@x.ie, nope")!, /nope/);
+  assert.equal(emailListText("B@x.example; a@y.example b@x.example"), "b@x.example, a@y.example");
+  assert.match(emailListProblem("a@x.example, nope")!, /nope/);
   assert.match(lineProblem([{ label: "x", amountMinor: -1 }], "itemised")!, /negative/);
   assert.equal(lineProblem([{ label: "x", amountMinor: -1 }], "adjustment"), null);
   assert.match(lineProblem([{ label: " ", amountMinor: 1 }], "adjustment")!, /description/);

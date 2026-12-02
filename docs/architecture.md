@@ -104,5 +104,11 @@ Next.js and TypeScript on Vercel (Dublin region) · Stripe and Stripe Connect ·
 | Passkey staff sign-in | Skipped: you pick a role (owner, reception or therapist) with "Viewing as"; the pretend server checks it on every staff route |
 | Bookings, appointments, phone bookings, saved cards, pay links, past-visit payments, waitlist, invoices, KPIs | Working |
 | Call messages | Working, with made-up messages |
-| Vouchers, tasks, therapist stats, shifts, emails, team, timesheets, machine clashes | View-only, with sample data |
-| Card taken over the phone (Stripe Elements), gift voucher sales, PDFs | Not in the demo |
+| Feature switches and What's new (Redis in production) | Working, kept in a session cookie |
+| Rent statements, their PDFs and sending (Resend in production) | Working, with invented therapists, rules and invoices; the PDF is drawn in the browser and the email goes to the Inbox |
+| Weekly numbers (read from Cliniko in production) | Working, from 16 weeks of made-up diary |
+| Stock shop (Postgres, and real supplier pages, in production) | Working, with 30 made-up supplies and made-up supplier pages for Paste link |
+| Return patients booking without paying | Working, switched on for one therapist |
+| Timesheets, clock in and out | Working |
+| Vouchers, tasks, therapist stats, shifts, emails, team, machine clashes | View-only, with sample data |
+| Card taken over the phone (Stripe Elements), gift voucher sales, invoice and voucher PDFs | Not in the demo |

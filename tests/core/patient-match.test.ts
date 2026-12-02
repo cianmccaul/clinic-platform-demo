@@ -14,10 +14,10 @@ test("REQ-MATCH-001 a family sharing one email: the booking goes to the named pe
 });
 
 test("REQ-MATCH-002 no name match means a new record, never the first one on the email", () => {
-  const r = matchPatient([mum, son], { firstName: "Aoife", lastName: "O'Brien" });
+  const r = matchPatient([mum, son], { firstName: "Orla", lastName: "O'Brien" });
   assert.equal(r.patient, null);
   assert.equal(r.sharedEmail, true);
-  assert.equal(matchPatient([], { firstName: "Aoife", lastName: "Byrne" }).sharedEmail, false);
+  assert.equal(matchPatient([], { firstName: "Orla", lastName: "Byrne" }).sharedEmail, false);
 });
 
 test("REQ-MATCH-003 one record, same person: matched, not shared", () => {
@@ -37,8 +37,8 @@ test("REQ-MATCH-004 same name, different date of birth: two people", () => {
 
 test("REQ-MATCH-005 name forms: accents, ł, hyphens, middle names, preferred first name", () => {
   assert.equal(normaliseNamePart("  Wiśniewska "), "wisniewska");
-  assert.equal(isSamePerson({ id: 1, first_name: "Aoife", last_name: "Test-Byrne" }, { firstName: "Aoife", lastName: "Test Byrne" }), true);
-  assert.equal(firstNamesMatch("Mary Anne", "Mary"), true);
+  assert.equal(isSamePerson({ id: 1, first_name: "Orla", last_name: "Test-Byrne" }, { firstName: "Orla", lastName: "Test Byrne" }), true);
+  assert.equal(firstNamesMatch("Mary Kate", "Mary"), true);
   assert.equal(firstNamesMatch("Mary", "Maria"), false);
   assert.equal(isSamePerson({ id: 1, first_name: "Katherine", preferred_first_name: "Kate", last_name: "Doyle" }, { firstName: "Kate", lastName: "Doyle" }), true);
   assert.equal(isSamePerson({ id: 1, first_name: "*** NO LAST NAME", last_name: "" }, { firstName: "Tom", lastName: "Ryan" }), false);

@@ -1,5 +1,5 @@
 /**
- * Production's tests for the weekly numbers (tests/go-to-numbers.test.ts), REQ-WEEK-001 to 022, with the demo's own
+ * Production's tests for the weekly numbers, REQ-WEEK-001 to 022, with the demo's own
  * invented targets.
  */
 import { test } from "vitest";

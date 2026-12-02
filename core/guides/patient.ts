@@ -10,7 +10,7 @@ export const PATIENT_GUIDES: Guide[] = [
     audience: "patient",
     title: "Book an appointment online",
     summary: "Choose a treatment, a practitioner and a time, then pay to confirm.",
-    updated: "2026-11-14",
+    updated: "2026-12-02",
     blocks: [
       {
         type: "steps",
@@ -46,6 +46,13 @@ export const PATIENT_GUIDES: Guide[] = [
           },
         ],
       },
+      {
+        type: "callout",
+        tone: "info",
+        title: "Some return visits have nothing to pay online",
+        text: "Some practitioners' return patients book without paying online. If yours does, the last step is **Review and confirm**, it says **Nothing to pay online €0.00**, and you press **Confirm booking**. Please still give us 24 hours' notice if you need to cancel.",
+      },
+      { type: "picture", shot: { id: "book-free", alt: "The Review and confirm step for a return massage with Lucy Chen: Nothing to pay online €0.00, and the Confirm booking button marked." }, caption: "In this demo, Lucy Chen's return massage patients book this way." },
       {
         type: "callout",
         tone: "info",

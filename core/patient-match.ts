@@ -10,7 +10,7 @@
  * - surname must match (accents, apostrophes, hyphens and spaces ignored:
  *   "O'Brien" = "OBrien" = "O Brien", "Kowalská" = "Kowalska");
  * - first name must match the record's first or preferred first name, or
- *   share its first word ("Mary Anne" = "Mary");
+ *   share its first word ("Mary Kate" = "Mary");
  * - a date of birth, when both sides have one, must agree (a father and son
  *   with the same name and email are two people).
  *

@@ -272,7 +272,7 @@ export function lineProblem(lines: Line[], kind: "itemised" | "adjustment"): str
 /**
  * Statement email addresses (1 Dec 2026): one therapist's statement can go to several people (a practice that
  * rents a room, say: the therapist and their bookkeeper). Stored as one string,
- * "a@x.ie, b@y.ie"; sent as one email with every address in To.
+ * "a@x.example, b@y.example"; sent as one email with every address in To.
  */
 export const MAX_STATEMENT_EMAILS = 5;
 export const emailList = (s: string | null | undefined): string[] =>
