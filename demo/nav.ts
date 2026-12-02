@@ -31,6 +31,7 @@ export const NAV: NavGroup[] = [
       { href: "/dashboard/appointments", label: "Appointments" },
       { href: "/dashboard/book", label: "Book a patient in" },
       { href: "/dashboard/kpis", label: "Clinic KPIs" },
+      { href: "/dashboard/whats-new", label: "What's new (owner)" },
       { href: "/dashboard/help", label: "Staff help centre" },
     ],
   },
@@ -61,12 +62,12 @@ export type Hint = {
 };
 
 export const DEMO_EMAIL = "jack.murphy@example.com";
-export const RETURNING_EMAIL = "hannah.lynch@example.com";
+export const RETURNING_EMAIL = "maeve.lynch@example.com";
 
 export const HINTS: Hint[] = [
   {
     id: "book", path: "/", title: "Try booking an appointment",
-    text: "Open Physiotherapy, then Return Patient, and pick a time. On Your details, choose \"Use my details on file\" to skip the form as a returning patient.",
+    text: "Open Physiotherapy, then Return Patient, and pick a time. On Your details, choose \"Use my details on file\" to skip the form as a returning patient. Or try Massage, Return Patient, with Lucy Chen: her return patients book without paying, so the last step is \"Review and confirm\" with nothing to pay online.",
     fills: [
       { label: `Use ${RETURNING_EMAIL}`, selector: "#returning-email", value: RETURNING_EMAIL },
       { label: `Use ${DEMO_EMAIL}`, selector: "#returning-email", value: DEMO_EMAIL },
@@ -150,7 +151,7 @@ export const HINTS: Hint[] = [
   },
   {
     id: "access", path: "/dashboard/team", title: "Who can sign in, and as what",
-    text: "The three people you can be in this demo are here: Ruth (owner), Joan (reception) and Sarah (therapist). Each role's pages come from one permissions list, used by the sidebar, the pages and the server alike.",
+    text: "The three people you can be in this demo are here: Ruth (owner), Joan (reception) and Sarah (therapist). Each role's pages come from one permissions list, used by the sidebar, the pages and the server alike. Under Payment rules, Lucy Chen's return patients book without paying: tick another therapist to try it with them.",
     switchTo: { role: "admin", label: "Try it as Reception" },
   },
   {
@@ -169,9 +170,9 @@ export const HINTS: Hint[] = [
   },
   {
     id: "phone", path: "/dashboard/book", roles: ["owner", "admin"], title: "Try a phone booking",
-    text: "Look the caller up first: their details are filled in for you. At the end, send the payment link by text or email (both land in the Inbox), or charge their saved card.",
+    text: "Look the caller up first: their details are filled in for you. At the end, send the payment link by text or email (both land in the Inbox), or charge their saved card. Book a Return Patient massage with Lucy Chen and there's nothing to take: \"Book (no payment needed)\".",
     fills: [
-      { label: "Look up Hannah Lynch", selector: "#patient-lookup", value: "Hannah Lynch" },
+      { label: "Look up Maeve Lynch", selector: "#patient-lookup", value: "Maeve Lynch" },
       { label: "Look up Murphy", selector: "#patient-lookup", value: "Murphy" },
     ],
     next: { label: "See online bookings and refunds", href: "/dashboard/bookings" },
@@ -191,6 +192,46 @@ export const HINTS: Hint[] = [
     id: "dash-waitlist", path: "/dashboard/waitlist", title: "Try offering a time",
     text: "Press \"Look for times now\", or offer a time by hand. The offer goes out by text and holds the time for two hours.",
     next: { label: "Open the help centre", href: "/dashboard/help" },
+  },
+  {
+    id: "whats-new", path: "/dashboard/whats-new", roles: ["owner"], title: "Try turning Stock shop on, then switch to Reception",
+    text: "New features arrive here first. Off: nobody sees it. Trying: only owners. On: everyone it's for, each with their own view. Stock shop and the Weekly numbers start on Trying. Set Stock shop to On, then switch to Reception: Clinic › Stock shop appears in Joan's sidebar, with her own view (no prices).",
+    switchTo: { role: "admin", label: "Switch to Reception" },
+    next: { label: "Open the Stock shop", href: "/dashboard/stock" },
+  },
+  {
+    id: "rent", path: "/dashboard/rent", roles: ["owner"], title: "Try sending a rent statement",
+    text: "Each self-employed therapist's statement, worked out from the diary. Preview and Download draw a real PDF. Press Send on Tom Hayes: you're asked to confirm, then asked again because three of his visits aren't invoiced. Nothing is sent: the email opens in the Inbox, PDF attached, and the statement is frozen as Sent. Edit adds lines, credits, or a patient count with a reason.",
+    next: { label: "See the Weekly numbers", href: "/dashboard/weekly" },
+  },
+  {
+    id: "weekly", path: "/dashboard/weekly", exact: true, roles: ["owner"], title: "Sixteen weeks of made-up history",
+    text: "Each week's ten numbers against the owners' targets: green met, amber between baseline and target, red below. The red week in October is the storms; three weeks ago Tom was off sick. Press a week for its gold-standard tiles and the notes form (bottleneck, actions), then Copy numbers.",
+    next: { label: "See them by therapist", href: "/dashboard/weekly/therapists" },
+  },
+  {
+    id: "weekly-therapists", path: "/dashboard/weekly/therapists", roles: ["owner"], title: "One therapist has a follow-up problem",
+    text: "Mark Ryan's first visits rebook well, but his patients cancel later and don't come back: a red CDNR, \"Follow-up problem\", and in the Months view a low PVA. Scroll right for each therapist's three 8-week trend lines.",
+    next: { label: "Back to What's new", href: "/dashboard/whats-new" },
+  },
+  {
+    id: "stock-owner", path: "/dashboard/stock", exact: true, roles: ["owner"], title: "Try the stock shop",
+    text: "Tap Running low or We're out on anything: the toast asks how many are left, with Undo. Paste link adds an item from a supplier page (simulated: the demo has made-up pages). Prices are owners-only: switch to Reception or Therapist once Stock shop is On in What's new.",
+    next: { label: "Count the cupboard", href: "/dashboard/stock/count" },
+  },
+  {
+    id: "stock-desk", path: "/dashboard/stock", exact: true, roles: ["admin", "therapist"], title: "Your own view of the stock shop",
+    text: "No prices or supplier links: the pretend server takes them out before answering, as production does. Tap Running low on something. Reception can also log deliveries and count; therapists just flag. On a phone, the tabs move to a bar at the bottom.",
+    next: { label: "See what's due", href: "/dashboard/stock/due" },
+  },
+  {
+    id: "stock-count", path: "/dashboard/stock/count", title: "Count from a phone",
+    text: "Pick a set to count. Each item is saved as you go, so you can pause; count in boxes or units, or \"Same as last time\". At the end, only the big differences are shown for a second look.",
+    next: { label: "See the basket", href: "/dashboard/stock/basket" },
+  },
+  {
+    id: "timesheets", path: "/dashboard/timesheets", title: "Clock in from the top bar",
+    text: "Press Clock in at the top: the button shows the time running, here and on every page. Entries can be for future days too (planned work, for the monthly payroll); they show as Planned.",
   },
   {
     id: "help", path: "/help", title: "Step-by-step guides",

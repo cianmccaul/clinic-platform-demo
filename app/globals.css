@@ -2076,6 +2076,8 @@ a.option {
 }
 
 .table-wrap {
+  /* Positioned, so visually hidden text in a wide table is clipped with it instead of widening the page. */
+  position: relative;
   overflow-x: auto;
   background: var(--color-surface);
   border: var(--border-width) solid var(--color-hairline);
@@ -3349,3 +3351,9 @@ a.option {
   flex: 1 1 140px;
 }
 
+/* Demo: the row's actions wrap under each other rather than run off the table's edge. */
+.rent-table .rent-actions {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  max-width: 220px;
+}

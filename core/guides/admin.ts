@@ -61,7 +61,7 @@ export const ADMIN_GUIDES: Guide[] = [
         steps: [
           {
             text: "Under **Today**, open **Book a patient in** and look the caller up by name, date of birth or email. Picking them fills in their details.",
-            shot: { id: "phone-lookup", alt: "The patient lookup on the phone booking page, with Hannah Lynch typed and found. The search box and the result are marked." },
+            shot: { id: "phone-lookup", alt: "The patient lookup on the phone booking page, with Maeve Lynch typed and found. The search box and the result are marked." },
           },
           {
             text: "Go through the same steps the patient would: treatment, practitioner and time. On the details step, check what's filled in with the caller.",

@@ -240,7 +240,9 @@ function Drawer({ side, title, lede, onClose, children }: { side: "left" | "righ
 function Inbox({ onNavigate, focus }: { onNavigate: () => void; focus?: string | null }) {
   const mails = getDb().outbox;
   const focused = useRef<HTMLLIElement>(null);
-  useEffect(() => focused.current?.scrollIntoView({ block: "nearest" }), [focus]);
+  useEffect(() => {
+    focused.current?.scrollIntoView({ block: "nearest" });
+  }, [focus]);
   if (mails.length === 0) return <p className="secondary demo-inbox-empty">Nothing yet. Book an appointment, or ask for a code on Manage a booking.</p>;
   return (
     <ul className="demo-inbox-list">

@@ -17,7 +17,7 @@ import { addEvent, createVoucher } from "./vouchers";
 /** The patient to try "Manage a booking" and "Book again with your saved card" as. */
 export const DEMO_PATIENT = { firstName: "Jack", lastName: "Murphy", email: "jack.murphy@example.com", phone: "087 555 0142", dob: "1991-04-17" };
 /** A returning patient with no saved card: her details are on file, so she skips the details form and pays by card. */
-export const RETURNING_PATIENT = { firstName: "Hannah", lastName: "Lynch", email: "hannah.lynch@example.com", phone: "086 555 0177", dob: "1986-09-02" };
+export const RETURNING_PATIENT = { firstName: "Maeve", lastName: "Lynch", email: "maeve.lynch@example.com", phone: "086 555 0177", dob: "1986-09-02" };
 /** Ids of the three seeded gift vouchers: part used, unused, and bought as a gift. */
 export const DEMO_VOUCHER_IDS = { partUsed: "v-demo-1", unused: "v-demo-2", gift: "v-demo-3" };
 
@@ -202,17 +202,17 @@ export function seedDb(now: number): Db {
   jackVisit(sarahDay(21), "101", "202", { extra: true });
   jackVisit(sarahDay(14), "101", "202", { cancelled: true });
 
-  // Hannah: seen twice, paid on the card machine each time, so there's no saved card. Her details are on file.
-  const hannah = { id: "2009998", first_name: RETURNING_PATIENT.firstName, last_name: RETURNING_PATIENT.lastName, email: RETURNING_PATIENT.email, phone: RETURNING_PATIENT.phone, date_of_birth: RETURNING_PATIENT.dob, address_1: "3 Mill Lane", state: "Dublin", post_code: "D07 K4N8", gp_name: "Dr Byrne, Riverside Practice", created_at: new Date(now - 320 * 86_400_000).toISOString() };
-  db.patients.push(hannah);
+  // Maeve: seen twice, paid on the card machine each time, so there's no saved card. Her details are on file.
+  const maeve = { id: "2009998", first_name: RETURNING_PATIENT.firstName, last_name: RETURNING_PATIENT.lastName, email: RETURNING_PATIENT.email, phone: RETURNING_PATIENT.phone, date_of_birth: RETURNING_PATIENT.dob, address_1: "3 Mill Lane", state: "Dublin", post_code: "D07 K4N8", gp_name: "Dr Byrne, Riverside Practice", created_at: new Date(now - 320 * 86_400_000).toISOString() };
+  db.patients.push(maeve);
   for (const from of [42, 28]) {
     const d = [0, 1, 2, 3, 4, 5, 6].map((i) => from + i).find((x) => PRACTITIONERS[1].hours[weekday(addDays(today, -x))])!;
     const startsAt = plusMinutes(dublinTime(addDays(today, -d), PRACTITIONERS[1].hours[weekday(addDays(today, -d))]![0]), 60);
     clear("102", startsAt, typeById("202")!.duration_in_minutes);
-    const appt = createAppointment(db, new Date(startsAt).getTime() - 2 * 86_400_000, { patientId: hannah.id, practitionerId: "102", typeId: "202", startsAt });
+    const appt = createAppointment(db, new Date(startsAt).getTime() - 2 * 86_400_000, { patientId: maeve.id, practitionerId: "102", typeId: "202", startsAt });
     appt.patient_arrived = true;
-    const pi = charge(db, new Date(appt.ends_at).getTime(), { practitionerId: "102", amountMinor: priceMinor("202"), description: `${typeById("202")!.name} (card machine)`, patientId: hannah.id, card: { brand: "visa", last4: "0019" } });
-    const rec = newRecord(appt, hannah, new Date(appt.ends_at).getTime(), "cliniko");
+    const pi = charge(db, new Date(appt.ends_at).getTime(), { practitionerId: "102", amountMinor: priceMinor("202"), description: `${typeById("202")!.name} (card machine)`, patientId: maeve.id, card: { brand: "visa", last4: "0019" } });
+    const rec = newRecord(appt, maeve, new Date(appt.ends_at).getTime(), "cliniko");
     rec.payments.push(entryFor(pi, "full"));
     db.bookings[appt.id] = rec;
   }

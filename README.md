@@ -37,7 +37,7 @@ Open http://localhost:3000. No instructions needed:
 ### Things to try
 
 1. **Book an appointment.** The treatment menu opens in place: Physiotherapy, then New or Return Patient, then the appointment. Return patients can also pick shockwave or laser on their own or with physio (30 or 45 minutes), and the club members' rate. Pick a therapist and time.
-2. **Skip the form as a returning patient.** On Your details, choose *Use my details on file* as `hannah.lynch@example.com`: her details are on file, so there's nothing to type and she pays by card. As `jack.murphy@example.com`, his saved card is used too, so he skips the card page as well.
+2. **Skip the form as a returning patient.** On Your details, choose *Use my details on file* as `maeve.lynch@example.com`: her details are on file, so there's nothing to type and she pays by card. As `jack.murphy@example.com`, his saved card is used too, so he skips the card page as well.
 3. **Break it on purpose.** On the pretend card page, choose *"Someone takes the time while I pay"*: you keep your payment and get a link (in the Inbox) to pick another time, or ask for a refund. Choose *"The clinic diary is down"*: you're refunded in full automatically.
 4. **Manage a booking** as `jack.murphy@example.com` (one tap from the hint). Move or cancel under the 24-hour rule, and see **Past payments**: every payment, its card, an extra treatment and a refund.
 5. **Buy a gift voucher**, then use its code (from the Inbox) on the Pay step of a booking, check what's left on [Check a gift voucher](http://localhost:3000/vouchers/balance), or use it at the desk on the dashboard.

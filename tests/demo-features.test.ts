@@ -39,9 +39,9 @@ function code(db: Db, purpose: "manage" | "returning", email: string) {
 describe("returning patients skip the details form", () => {
   test("no saved card: details on file, nothing to fill in, and the paid booking goes on their own record", () => {
     const db = seedDb(NOW);
-    const hannah = db.patients.find((p) => p.email === RETURNING_PATIENT.email)!;
+    const maeve = db.patients.find((p) => p.email === RETURNING_PATIENT.email)!;
     const v = code(db, "returning", RETURNING_PATIENT.email);
-    expect(v.json).toMatchObject({ card: null, missing: [], firstName: "Hannah", lastName: "Lynch" });
+    expect(v.json).toMatchObject({ card: null, missing: [], firstName: "Maeve", lastName: "Lynch" });
     const before = db.patients.length;
     const r = call(db, "POST", "/api/checkout", { ...slot(db), token: v.json.token, details: {} });
     expect(r.status).toBe(200);
@@ -49,7 +49,7 @@ describe("returning patients skip the details form", () => {
     payCheckout(db, NOW, s, "none");
     const out = call(db, "GET", `/api/booking-status?session_id=${s}`).json;
     expect(out.state).toBe("booked");
-    expect(db.bookings[out.reference].clinikoPatientId).toBe(hannah.id);
+    expect(db.bookings[out.reference].clinikoPatientId).toBe(maeve.id);
     expect(db.patients.length).toBe(before);
   });
 
@@ -60,15 +60,15 @@ describe("returning patients skip the details form", () => {
 
   test("only what the record lacks is asked, and the answer fills the gap without changing anything else", () => {
     const db = seedDb(NOW);
-    const hannah = db.patients.find((p) => p.email === RETURNING_PATIENT.email)!;
-    delete hannah.gp_name;
+    const maeve = db.patients.find((p) => p.email === RETURNING_PATIENT.email)!;
+    delete maeve.gp_name;
     const v = code(db, "returning", RETURNING_PATIENT.email);
     expect(v.json.missing).toEqual(["gpName"]);
     expect(call(db, "POST", "/api/checkout", { ...slot(db), token: v.json.token, details: {} }).json).toMatchObject({ code: "missing_details", missing: ["gpName"] });
     const r = call(db, "POST", "/api/checkout", { ...slot(db), token: v.json.token, details: { gpName: "Dr Walsh", address: "Somewhere else" } });
     payCheckout(db, NOW, sessionOf(r.json.url), "none");
-    expect(hannah.gp_name).toBe("Dr Walsh");
-    expect(hannah.address_1).toBe("3 Mill Lane");
+    expect(maeve.gp_name).toBe("Dr Walsh");
+    expect(maeve.address_1).toBe("3 Mill Lane");
   });
 
   test("an expired or made-up code session can't book", () => {

@@ -45,7 +45,8 @@ function bookingRow(db: Db, b: BookingRecord) {
 route("GET", "/api/admin/bookings", (db, _now, req) => {
   const date = req.url.searchParams.get("date");
   const email = req.url.searchParams.get("email");
-  let records = Object.values(db.bookings).filter((b) => b.payments.length > 0);
+  // Paid online, or booked with nothing to pay (a return patient): both are online bookings.
+  let records = Object.values(db.bookings).filter((b) => b.payments.length > 0 || b.noPayment);
   if (email) records = records.filter((b) => (b.patientEmail ?? "").toLowerCase() === email.trim().toLowerCase());
   else if (date && /^\d{4}-\d{2}-\d{2}$/.test(date)) {
     const day = (iso: string) => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Dublin" }).format(new Date(iso));

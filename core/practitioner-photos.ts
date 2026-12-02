@@ -12,7 +12,7 @@
 // Demo: no photos, so every practitioner shows their initials.
 const PHOTOS: Record<string, string> = {};
 
-/** "Dr. Anna Kowalska MISCP" → "anna kowalska" */
+/** "Dr. Ewa Kowalska MISCP" → "ewa kowalska" */
 export function normaliseName(first = "", last = "") {
   return `${first} ${last}`
     .normalize("NFD")

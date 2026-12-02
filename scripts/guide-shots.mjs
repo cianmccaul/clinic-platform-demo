@@ -29,7 +29,7 @@ const HIDE = `.demo-bar { display: none !important; } ${HIDE_HINT}`;
 const ROLE_COOKIE = "northbank-demo-role";
 const STORE = "northbank-demo:v6";
 const JACK = "jack.murphy@example.com";
-const HANNAH = "hannah.lynch@example.com";
+const MAEVE = "maeve.lynch@example.com";
 
 mkdirSync(OUT, { recursive: true });
 const browser = await chromium.launch();
@@ -136,7 +136,7 @@ console.log("Patient guides (phone)");
 await visit("phone", async (page, snap) => {
   await chooseTime(page, snap);
   await snap("book-details", [[button(page, "Use my details on file"), "Been before? Skip the form with an emailed code"]], { top: page.locator("h1") });
-  await detailsOnFile(page, HANNAH, snap);
+  await detailsOnFile(page, MAEVE, snap);
   await tickBoxes(page);
   await snap("book-pay", [[page.locator("summary", { hasText: "Have a gift voucher" }), "Gift voucher? Type its code here"], [page.locator('main input[type="checkbox"]').first().locator("xpath=ancestor::label[1]"), "Agree to the cancellation policy", true], [button(page, /^Pay/), "Pay to confirm", true]]);
   await button(page, /^Pay/).click();
@@ -263,8 +263,8 @@ await visit("desktop", async (page, snap) => {
 
 await visit("desktop", async (page, snap) => {
   await page.goto(`${BASE}/dashboard/book`);
-  await page.locator("#patient-lookup").fill("Hannah Lynch");
-  const found = page.locator("main button").filter({ hasText: "Hannah Lynch" }).first();
+  await page.locator("#patient-lookup").fill("Maeve Lynch");
+  const found = page.locator("main button").filter({ hasText: "Maeve Lynch" }).first();
   await found.waitFor();
   await snap("phone-lookup", [[page.locator("#patient-lookup"), "Look the caller up first"], [found, "Their details are filled in for you"]]);
   await found.click();

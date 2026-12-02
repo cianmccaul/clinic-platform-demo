@@ -298,7 +298,15 @@ function statusText(r: StatementRow) {
 function SummaryRow({ r, open, onToggle, onSend, sending }: { r: StatementRow; open: boolean; onToggle: () => void; onSend: () => void; sending: boolean }) {
   const c = r.view.calc;
   const missing = r.uninvoiced?.length ?? 0;
-  const billed = c.lines.length ? c.lines.map((l) => `${money(l.billedMinor)} ${{ weekday: "wkday", saturday: "Sat", sunday: "Sun", bankHoliday: "BH" }[l.kind]}`).join(" · ") : "–";
+  // One line per kind of day, so the table fits beside the sidebar.
+  const billed = c.lines.length
+    ? c.lines.map((l, i) => (
+        <span key={l.kind} className="rent-billed">
+          {i > 0 && <br />}
+          {money(l.billedMinor)} <span className="secondary">{{ weekday: "wkday", saturday: "Sat", sunday: "Sun", bankHoliday: "BH" }[l.kind]}</span>
+        </span>
+      ))
+    : "–";
   return (
     <tr className={open ? "is-open" : undefined}>
       <th scope="row">
@@ -331,7 +339,7 @@ function SummaryRow({ r, open, onToggle, onSend, sending }: { r: StatementRow; o
         <strong>{money(c.totalMinor)}</strong>
       </td>
       <td>
-        {c.rentModel === "room_rental" ? <span className="secondary">–</span> : r.uninvoiced == null ? <span className="secondary">Not checked</span> : missing ? <span className="badge is-warn">{missing} not invoiced</span> : <span className="badge is-good">All invoiced</span>}
+        {c.rentModel === "room_rental" || !r.practitionerId ? <span className="secondary">–</span> : r.uninvoiced == null ? <span className="secondary">Not checked</span> : missing ? <span className="badge is-warn">{missing} not invoiced</span> : <span className="badge is-good">All invoiced</span>}
       </td>
       <td>
         <span className={r.sent ? "badge is-good" : r.status === "edited" ? "badge" : "secondary"}>{statusText(r)}</span>

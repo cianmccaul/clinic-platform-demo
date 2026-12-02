@@ -66,7 +66,7 @@ export function parseStaffLines(text: string, defaultRole: Role | null = null): 
   return out;
 }
 
-/** Lower case, no accents or titles, single spaces: "Dr. Anna Kowalska" → "anna kowalska". */
+/** Lower case, no accents or titles, single spaces: "Dr. Ewa Kowalska" → "ewa kowalska". */
 export function normaliseName(name: string): string {
   return name
     .normalize("NFD")

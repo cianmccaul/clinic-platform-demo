@@ -99,7 +99,7 @@ export function weeklyDiary(today: string): { appts: WeeklyAppt[]; dataStart: st
     for (const [pid, s] of Object.entries(STYLE)) {
       const sick = wb === 3 && pid === "104";
       const storm = wb === 7;
-      const count = Math.max(0, Math.round(s.ias * (sick ? 0.25 : storm ? 0.45 : 1) + (r() - 0.45) * 2));
+      const count = Math.max(0, Math.round(s.ias * (sick ? 0.25 : storm ? 0.3 : 1) + (r() - 0.45) * 2));
       for (let i = 0; i < count; i++) {
         const patientId = `wp${++patients}`;
         const iaDay = addDays(monday, Math.floor(r() * 6));

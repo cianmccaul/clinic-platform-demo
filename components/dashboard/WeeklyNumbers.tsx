@@ -88,7 +88,9 @@ export function WeeklyNumbers({ tab }: { tab: "clinic" | "therapists" }) {
     load();
   }, [load]);
 
-  const selected = d?.periods.find((p) => p.period.key === pick) ?? d?.periods[0] ?? null;
+  // Demo: the therapists' tab opens on the last finished period, so its badges and trends have a full week behind them
+  // (production opens on the running one).
+  const selected = d?.periods.find((p) => p.period.key === pick) ?? (tab === "therapists" ? d?.periods.find((p) => p.complete) : undefined) ?? d?.periods[0] ?? null;
   const partial = d?.periods.some((p) => p.partialData);
 
   return (
