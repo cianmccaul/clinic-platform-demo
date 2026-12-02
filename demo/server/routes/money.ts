@@ -7,6 +7,7 @@ import { BUSINESS, PRACTITIONERS, practitionerById, practitionerName, priceMinor
 import { type CheckoutSession, type Db, audit, feeNetPaidMinor, nextNum, randomToken, sendEmail, stripeId } from "../db";
 import { createAppointment, getAppointment, hold, isSlotAvailable, plusMinutes, releaseHold } from "../diary";
 import { mail, newRecord, startCheckout } from "../flows";
+import { bookFree, isFreeBooking } from "../free-booking";
 import { kpiReport } from "../kpis";
 import { createPayLink } from "../paylinks";
 import { charge, entryFor } from "../stripe";
@@ -34,6 +35,14 @@ route("POST", "/api/admin/phone-booking", (db, now, req) => {
   const own = ownDiaryOnly();
   if (own && String(b.practitionerId) !== own) return fail(403, { error: "You can only book patients in with yourself." });
   if (!db.flags.onlineBooking) return fail(503, { error: "Online booking is paused just now. (Online booking is paused, so no payment links can be sent.)" });
+  // A return patient of a therapist with "Return patients book without paying" on: straight into the diary, no link.
+  // Over the free-booking cap for this email, the usual payment link is sent instead (below).
+  const pt = b.patient ?? {};
+  if (pt.email && isFreeBooking(db, { practitionerId: String(b.practitionerId), appointmentTypeId: String(b.appointmentTypeId), visit: b.visit, email: pt.email }, now)) {
+    const free = bookFree(db, now, { practitionerId: String(b.practitionerId), appointmentTypeId: String(b.appointmentTypeId), startsAtISO: b.startsAtISO, visit: b.visit, patient: { firstName: pt.firstName ?? "", lastName: pt.lastName ?? "", email: pt.email, phone: pt.phone ?? "" } }, { clinikoPatientId: b.clinikoPatientId ? String(b.clinikoPatientId) : undefined, by: by() });
+    if ("error" in free) return fail(free.status, { error: free.error, code: free.code });
+    return ok({ ok: true, booked: true, appointmentId: free.appointmentId });
+  }
   const channel = b.channel === "sms" ? "sms" : "email";
   if (channel === "sms" && !toE164(b.patient?.phone ?? "")) return fail(400, { error: "That mobile number doesn't look right. Check it, or send the link by email instead." });
   const p = b.patient ?? {};

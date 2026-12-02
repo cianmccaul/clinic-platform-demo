@@ -111,9 +111,29 @@ export default function ReceptionPayStep({
   const cardRef = useRef<any>(null);
   const cardMount = useRef<HTMLDivElement>(null);
 
+  // A return patient of a therapist with "Return patients book without paying" on (core/return-no-payment.ts):
+  // no link or card, booked straight into Cliniko. Display only: the server decides again.
+  const freeHint = !!practitioner.returnNoPayment && visit !== "new";
+  // Past the free-booking cap for this email: the normal payment choices instead (checked once here, the email is known).
+  const [overFreeCap, setOverFreeCap] = useState(false);
+  const noPayment = freeHint && !overFreeCap;
+  const [bookedFree, setBookedFree] = useState(false);
   const price = type.fullPriceEUR ?? 0;
   const line = checkoutLineItem(type.name, startsAtISO);
   const slot = { practitionerId: practitioner.id, appointmentTypeId: type.id, businessId, startsAtISO, ...(visit ? { visit } : {}), ...(clinikoPatientId ? { clinikoPatientId } : {}) };
+
+  useEffect(() => {
+    setOverFreeCap(false);
+    if (!freeHint || !patient.email) return;
+    let cancelled = false;
+    fetch("/api/free-booking-check", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ practitionerId: practitioner.id, appointmentTypeId: type.id, email: patient.email, ...(visit ? { visit } : {}) }) })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => !cancelled && d?.free === false && setOverFreeCap(true))
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [freeHint, patient.email, practitioner.id, type.id, visit]);
 
   useEffect(() => {
     fetch("/api/admin/phone-booking", { headers: auth })
@@ -189,6 +209,27 @@ export default function ReceptionPayStep({
       setError("Couldn't reach the Hub. Nothing was sent. Check the connection and try again.");
     } finally {
       if (win && !opened) win.close();
+      setBusy(false);
+    }
+  }
+
+  /** Return patient, nothing to pay: booked into Cliniko now (or, over the free-booking limit, the usual link is sent). */
+  async function bookFree() {
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await fetch("/api/admin/phone-booking", { method: "POST", headers: auth, body: JSON.stringify({ ...slot, patient, channel: "email" }) });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || data.code === "booking_unsure") return handleError(res, data);
+      if (data.booked) {
+        setBookedFree(true);
+        return setCardDone(`Booked into ${practitioner.firstName}'s diary in Cliniko. No payment needed: return patient. They'll get Cliniko's confirmation email.`);
+      }
+      // Over the limit of free bookings for this patient: the server sent the usual payment link instead.
+      setLinkResult({ url: data.url, expiresAt: data.expiresAt, sent: data.sent, sendError: data.sendError, diaryWarning: data.diaryWarning });
+    } catch {
+      setError("Couldn't reach the Hub. Check Online bookings before trying again, in case it went through.");
+    } finally {
       setBusy(false);
     }
   }
@@ -481,7 +522,7 @@ export default function ReceptionPayStep({
           <Icon name="check" className="banner-icon" />
           <div className="stack-2">
             <h1 ref={headingRef} tabIndex={-1}>
-              Paid and booked
+              {bookedFree ? "Booked" : "Paid and booked"}
             </h1>
             <p>{cardDone}</p>
           </div>
@@ -507,7 +548,7 @@ export default function ReceptionPayStep({
       <div className="step-head">
         <p className="progress">Step 5 of 5</p>
         <h1 ref={headingRef} tabIndex={-1}>
-          Review and take payment
+          {noPayment ? "Review and book" : "Review and take payment"}
         </h1>
       </div>
 
@@ -560,15 +601,25 @@ export default function ReceptionPayStep({
             </div>
           </dl>
           <div className="amount-due">
-            <span className="amount-due-label">Paid in full now</span>
-            <span className="amount">{eur(price)}</span>
+            <span className="amount-due-label">{noPayment ? "No payment needed (return patient)" : "Paid in full now"}</span>
+            <span className="amount">{eur(noPayment ? 0 : price)}</span>
           </div>
-          <p className="secondary">Tell them: {EXTRAS_SENTENCE}</p>
+          {!noPayment && <p className="secondary">Tell them: {EXTRAS_SENTENCE}</p>}
         </div>
 
         <div className="checkout-commit">
-          {!options && <p className="secondary">Loading payment options…</p>}
-          {options && !attempt && (
+          {noPayment && (
+            <div className="stack-3">
+              <p className="secondary">
+                {practitioner.firstName}&apos;s return patients don&apos;t pay online or by phone. The appointment goes straight into Cliniko.
+              </p>
+              <button className="btn btn-primary btn-block" onClick={bookFree} disabled={busy}>
+                {busy ? "Booking…" : "Book (no payment needed)"}
+              </button>
+            </div>
+          )}
+          {!noPayment && !options && <p className="secondary">Loading payment options…</p>}
+          {!noPayment && options && !attempt && (
             <fieldset className="radio-list">
               <legend className="label">How will the patient pay?</legend>
               {savedCard && (
@@ -617,7 +668,7 @@ export default function ReceptionPayStep({
             </fieldset>
           )}
 
-          {options && method === "saved" && savedCard && (
+          {!noPayment && options && method === "saved" && savedCard && (
             <div className="stack-3">
               <p className="secondary">Ask them if you can charge it, and tick only once they say yes.</p>
               <label className="checkbox">
@@ -644,7 +695,7 @@ export default function ReceptionPayStep({
             </div>
           )}
 
-          {options && method !== "card" && method !== "saved" && (
+          {!noPayment && options && method !== "card" && method !== "saved" && (
             <div className="stack-3">
               {method === "page" ? (
                 <p className="secondary">
@@ -671,7 +722,7 @@ export default function ReceptionPayStep({
             </div>
           )}
 
-          {options && method === "card" && !attempt && (
+          {!noPayment && options && method === "card" && !attempt && (
             <div className="stack-3">
               <div className="notice">
                 <Icon name="info" />

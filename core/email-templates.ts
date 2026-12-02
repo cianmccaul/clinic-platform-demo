@@ -39,8 +39,8 @@ export type EmailTemplateDef = {
   body: string;
   /** The navy button's label; the link itself is fixed. */
   button?: string;
-  /** The cancellation policy sentence is added at the end. */
-  policy?: boolean;
+  /** The cancellation policy sentence is added at the end ("free": the no-fee one, for bookings with nothing to pay). */
+  policy?: boolean | "free";
   /** Shown above the editor. */
   note?: string;
   vars: readonly EmailVar[];
@@ -54,7 +54,7 @@ export type EmailGroup = (typeof EMAIL_GROUPS)[number];
 // ---- Placeholders used by many templates.
 const FIRST = { name: "first_name", label: "Patient's first name", sample: "Mary", fallback: "there" } as const;
 const TREATMENT = { name: "treatment", label: "Treatment", sample: "Physiotherapy", fallback: "appointment" } as const;
-const PRACTITIONER = { name: "practitioner", label: "Therapist", sample: "Aoife Byrne" } as const;
+const PRACTITIONER = { name: "practitioner", label: "Therapist", sample: "Sarah Byrne" } as const;
 const WHEN = { name: "when", label: "Appointment day and time", sample: "Tuesday 13 October, 10:30am" } as const;
 const WHEN_SHORT = { name: "when_short", label: "Day and time, short (for subjects)", sample: "Tue 13 Oct, 10:30am" } as const;
 const PHONE = { name: "clinic_phone", label: "Clinic phone number", sample: "01 555 0100" } as const;
@@ -90,6 +90,22 @@ export const EMAIL_TEMPLATES = {
     button: "Pay {amount} securely",
     policy: true,
     vars: [FIRST, TREATMENT, PRACTITIONER, WHEN, WHEN_SHORT, AMOUNT, HOLD_UNTIL, EXTRAS, PHONE],
+  }),
+  booked_no_payment: t({
+    name: "Booked, nothing to pay online (return patient)",
+    group: "Payments and bookings",
+    sentWhen: "A return patient books with a therapist whose \"Return patients book without paying\" switch is on (online or by phone). Cliniko sends its own confirmation too.",
+    to: "patient",
+    subject: "Booked: {treatment}, {when_short} – Northbank",
+    body:
+      "Hi {first_name},\n\n" +
+      "You're booked in for your {treatment} with {practitioner} on {when}.\n\n" +
+      "There's nothing to pay online for this appointment.\n\n" +
+      "Need to change it? Use the button below or call us on {clinic_phone}.\n\n" +
+      SIGN_OFF,
+    button: "Manage booking",
+    policy: "free",
+    vars: [FIRST, TREATMENT, PRACTITIONER, WHEN, WHEN_SHORT, PHONE],
   }),
   visit_pay_link: t({
     name: "Payment link (appointment already happened)",

@@ -8,6 +8,8 @@
  * Pure apart from reading and writing that cookie; no imports from demo/server.
  */
 import { PERMISSIONS, ROLE_LABEL, can, guideAudiences, type Permission, type Role } from "@/core/roles";
+import type { FeatureKey, FeatureSetting } from "@/core/features";
+import { currentFeatures, featuresFor } from "./features";
 
 export const DEMO_ROLES = ["owner", "admin", "therapist"] as const;
 export type DemoRole = (typeof DEMO_ROLES)[number];
@@ -39,9 +41,13 @@ export const parseRole = (v: unknown): DemoRole => (isDemoRole(v) ? v : DEFAULT_
 /** "Ruth Doyle (Owner)": how the audit log and notes name staff, as production does. */
 export const staffLabel = (role: DemoRole) => `${PERSONAS[role].name} (${ROLE_LABEL[role]})`;
 
-/** What /api/staff/me says for this person: a strong session on an approved computer, like a real day at the clinic. */
-export function demoMe(role: DemoRole) {
+/**
+ * What /api/staff/me says for this person: a strong session on an approved computer, like a real day at the clinic.
+ * `features`: the switches (demo/features.ts); the layout passes the cookie's, the pretend server reads its own.
+ */
+export function demoMe(role: DemoRole, features: Record<FeatureKey, FeatureSetting> = currentFeatures()) {
   const p = PERSONAS[role];
+  const permissions = PERMISSIONS.filter((x) => can(role, x)) as Permission[];
   return {
     signedIn: true as const,
     id: p.id,
@@ -58,7 +64,11 @@ export function demoMe(role: DemoRole) {
     approvesDevices: role === "owner",
     limited: false,
     approvers: [] as string[],
-    permissions: PERMISSIONS.filter((x) => can(role, x)) as Permission[],
+    permissions,
+    // New features this person may see (core/features.ts featureVisible).
+    features: featuresFor(permissions, features) as string[],
+    // The demo's Hub invoices are on, so Invoices is in the sidebar.
+    hubInvoices: true,
     ownPractitionerId: p.ownPractitionerId,
     guides: guideAudiences(role),
   };

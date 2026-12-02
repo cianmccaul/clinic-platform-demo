@@ -45,4 +45,6 @@ export type BookingRecord = {
   source?: "online" | "cliniko";
   /** Paid (all or part) with a gift voucher when booked online (v2, core/vouchers.ts). */
   voucher?: BookingVoucher;
+  /** Booked without payment: a return patient of a therapist with that switch on (core/return-no-payment.ts). Never refunded or fee-charged. */
+  noPayment?: "return-patient";
 };

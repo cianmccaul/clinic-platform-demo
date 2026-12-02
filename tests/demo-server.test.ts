@@ -10,13 +10,7 @@ import { availableTimes, liveAppointments } from "@/demo/server/diary";
 import { handleCheckoutCompleted, payCheckout, tick, type Simulate } from "@/demo/server/flows";
 import { dispatch } from "@/demo/server/router";
 import { DEMO_PATIENT, seedDb } from "@/demo/server/seed";
-import "@/demo/server/routes/patient";
-import "@/demo/server/routes/staff";
-import "@/demo/server/routes/reception";
-import "@/demo/server/routes/money";
-import "@/demo/server/routes/waitlist";
-import "@/demo/server/routes/readonly";
-import "@/demo/server/routes/vouchers";
+import "@/demo/server/routes";
 
 // A Tuesday morning in Dublin.
 const NOW = Date.parse("2026-11-10T09:15:00Z");

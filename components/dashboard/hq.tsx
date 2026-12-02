@@ -1,12 +1,14 @@
 "use client";
 
-import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type ComponentProps, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, type ComponentProps, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { Permission } from "@/core/roles";
 import { bare, currentPlace, dashHref, homeLabel, isCurrentItem, linkShown, navFor, type Badge, type NavItem } from "@/core/nav";
 import type { Me } from "@/components/dashboard/staff";
+import { dublinDay } from "@/core/policy";
+import { duration, nowIrishMinutes } from "@/core/timesheets";
 
 /**
  * "HQ": the dashboard's layout for every signed-in role (17 Nov 2026, from a design prototype; every role). A sidebar, a slim top bar and the hq.css tokens around the existing
@@ -81,6 +83,8 @@ const ICONS = {
   auto: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 3v18",
   out: "M15 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4M10 17l5-5-5-5M15 12H4",
   chevron: "M6 15l6-6 6 6",
+  box: "M3 7l9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4M12 11v10",
+  spark: "M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z",
 } as const;
 export type IconKey = keyof typeof ICONS;
 export function HqIcon({ name, size = 16 }: { name: IconKey; size?: number }) {
@@ -92,30 +96,37 @@ export function HqIcon({ name, size = 16 }: { name: IconKey; size?: number }) {
 }
 
 /** undefined while loading, null when it couldn't be read (or, for clashes, no recent scan is cached). */
-type Counts = { clashes?: number | null; messages?: number | null };
+type Counts = { clashes?: number | null; messages?: number | null; uninvoiced?: number | null };
 const CountsContext = createContext<Counts>({});
 /** The sidebar's counts, for pages that show the same figure (Needs you), so they aren't fetched twice. */
 export const useHqCounts = () => useContext(CountsContext);
 
 const COUNTS_EVERY_MS = 60_000;
 
+/** Not invoiced yet asks Cliniko, so it's read when the dashboard opens and then every 10 minutes, not every minute. */
+const UNINVOICED_EVERY = 10;
+
 /**
- * How many machine clashes and open call messages. Both are cheap reads: a cached count and one database count.
- * Fetched once when the dashboard opens (the shell stays put between pages), then again every minute while the tab is
- * showing, and straight after a change saved on any page (the "hq-counts" event: Done on a message, say).
+ * How many machine clashes and open call messages (cheap reads: a cached count and one database count), and how many
+ * bookings are not invoiced yet (the Overview's figure, so it isn't fetched twice). Fetched once when the dashboard
+ * opens (the shell stays put between pages), then again every minute while the tab is showing, and straight after a
+ * change saved on any page (the "hq-counts" event: Done on a message, say).
  */
 function useCounts(perms: Permission[]) {
   const [counts, setCounts] = useState<Counts>({});
   useEffect(() => {
-    const get = (url: string, key: "clashes" | "messages") =>
+    const get = (url: string, key: keyof Counts, count: (d: any) => unknown = (d) => d?.count) => // eslint-disable-line @typescript-eslint/no-explicit-any
       fetch(url, { cache: "no-store" })
         .then((r) => (r.ok ? r.json() : null))
         // A failed refresh keeps the last figure; only the first read shows "couldn't read".
-        .then((d) => setCounts((c) => ({ ...c, [key]: typeof d?.count === "number" ? d.count : (c[key] ?? null) })))
+        .then((d) => setCounts((c) => ({ ...c, [key]: typeof count(d) === "number" ? (count(d) as number) : (c[key] ?? null) })))
         .catch(() => setCounts((c) => ({ ...c, [key]: c[key] ?? null })));
-    const all = () => {
+    let ticks = 0;
+    const all = (e?: Event) => {
       if (perms.includes("bookings:view")) get("/api/admin/machine-clashes?count=1", "clashes");
       if (perms.includes("messages:use")) get("/api/staff/messages?count=1", "messages");
+      // A saved change (e.g. a phone booking) can change it too, so it's read again then, as well as every 10 minutes.
+      if (perms.includes("bookings:view") && (e || ticks++ % UNINVOICED_EVERY === 0)) get("/api/admin/uninvoiced", "uninvoiced", (d) => d?.bookings?.length);
     };
     all();
     const every = setInterval(() => document.visibilityState === "visible" && all(), COUNTS_EVERY_MS);
@@ -171,9 +182,9 @@ export function HqProvider({ shell, short, me, children, ...slots }: { shell: bo
 const NAV_SCROLL_KEY = "northbank-hq-nav-scroll";
 
 function HqShell({ me, short, top, foot, bar, children }: { me: NonNullable<Hq["me"]>; short: boolean; children: ReactNode } & Slots) {
-  const { name, permissions, timesheets, limited } = me;
+  const { name, permissions, timesheets, limited, hubInvoices, features } = me;
   const pathname = usePathname() ?? "/dashboard";
-  const viewer = { permissions, timesheets, limited };
+  const viewer = { permissions, timesheets, limited, hubInvoices, features };
   const nav = navFor(viewer);
   const atHome = bare(pathname) === "/";
   const here = atHome ? null : currentPlace(pathname);
@@ -286,6 +297,7 @@ function HqShell({ me, short, top, foot, bar, children }: { me: NonNullable<Hq["
             </div>
             {bar && <div className="hq-bar-extra">{bar}</div>}
             <div className="hq-actions" id="hq-actions" />
+            {timesheets && !limited && <ClockButton />}
             <button
               className="hq-btn hq-btn-quiet hq-btn-sm"
               onClick={() => setTheme(nextTheme)}
@@ -302,6 +314,89 @@ function HqShell({ me, short, top, foot, bar, children }: { me: NonNullable<Hq["
         </div>
       </div>
     </HqContext.Provider>
+  );
+}
+
+/** Sent when someone clocks in or out, so the top bar and the Timesheets page both show it. */
+export const CLOCK_EVENT = "hq-clock";
+
+/**
+ * Clock in / Clock out in the top bar, for anyone whose own timesheets are switched on. Shows the running time while
+ * clocked in. The same Timesheets API as the page (app/api/staff/timesheets): reads only today, plus the open shift.
+ */
+function ClockButton() {
+  const [open, setOpen] = useState<{ day: string; startMin: number } | null | undefined>(undefined);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [, tick] = useState(0);
+  const today = dublinDay(new Date().toISOString());
+  const load = useCallback(() => {
+    const day = dublinDay(new Date().toISOString());
+    fetch(`/api/staff/timesheets?from=${day}&to=${day}`, { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : Promise.reject()))
+      .then((d) => setOpen(d.open ? { day: d.open.day, startMin: d.open.startMin } : null))
+      // Can't read it: the button stays hidden rather than guess.
+      .catch(() => {});
+  }, []);
+  useEffect(() => {
+    load();
+    window.addEventListener(CLOCK_EVENT, load);
+    return () => window.removeEventListener(CLOCK_EVENT, load);
+  }, [load]);
+  useEffect(() => {
+    if (!open) return;
+    const t = setInterval(() => tick((n) => n + 1), 30_000);
+    return () => clearInterval(t);
+  }, [open]);
+  useEffect(() => {
+    if (!error) return;
+    const t = setTimeout(() => setError(null), 8000);
+    return () => clearTimeout(t);
+  }, [error]);
+  if (open === undefined) return null;
+
+  // Clocked in on an earlier day and never out: that's fixed on the Timesheets page.
+  if (open && open.day !== today)
+    return (
+      <DashLink href="/dashboard/timesheets" className="hq-btn hq-btn-sm hq-clock is-on" title={`You didn't clock out on ${open.day}. Add the time you finished on Timesheets.`}>
+        <HqIcon name="timer" size={15} />
+        <span>Fix clock-out</span>
+      </DashLink>
+    );
+  const press = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await fetch("/api/staff/timesheets/clock", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: open ? "out" : "in" }) });
+      const j = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(j.error || "Couldn't do that. Try again, or use the Timesheets page.");
+      window.dispatchEvent(new Event(CLOCK_EVENT));
+    } catch (e: any) { // eslint-disable-line @typescript-eslint/no-explicit-any
+      setError(e.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+  const ran = open ? duration(Math.max(0, nowIrishMinutes() - open.startMin)) : "";
+  return (
+    <div className="hq-clock-wrap">
+      <button
+        type="button"
+        className={`hq-btn hq-btn-sm hq-clock${open ? " is-on" : ""}`}
+        onClick={press}
+        disabled={busy}
+        title={open ? `Clocked in for ${ran}` : "Clock in now"}
+        aria-label={open ? `Clock out. Clocked in for ${ran}.` : "Clock in"}>
+        <HqIcon name="timer" size={15} />
+        {open && <span className="hq-clock-time">{ran}</span>}
+        <span className="hq-clock-label">{open ? "Clock out" : "Clock in"}</span>
+      </button>
+      {error && (
+        <p className="hq-clock-error" role="alert">
+          {error}
+        </p>
+      )}
+    </div>
   );
 }
 

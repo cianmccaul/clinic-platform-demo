@@ -733,3 +733,22 @@ body:has(.hq) {
 .demo-bar.is-dashboard .demo-bar-reset {
   display: inline;
 }
+
+/* An email a page has just "sent" (a rent statement): highlighted when the Inbox opens on it. */
+.demo-inbox-list li.is-new {
+  background: var(--color-primary-tint);
+}
+.demo-inbox-attachment {
+  margin: var(--space-3) 0 0;
+  font-size: var(--text-secondary);
+}
+.demo-inbox-attachment button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-primary);
+  font: inherit;
+  font-weight: var(--weight-semibold);
+  text-decoration: underline;
+  cursor: pointer;
+}

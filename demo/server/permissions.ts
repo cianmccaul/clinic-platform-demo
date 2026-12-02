@@ -8,6 +8,7 @@
  * their own diary (phone-booking:own without phone-booking); refunding or cancelling a voucher needs vouchers:manage.
  */
 import type { Permission } from "@/core/roles";
+import type { FeatureKey } from "@/core/features";
 
 export const ROUTE_NEEDS: Record<string, Permission> = {
   // Who is signed in, and their own devices: everyone on the staff
@@ -17,6 +18,10 @@ export const ROUTE_NEEDS: Record<string, Permission> = {
   "GET /api/staff/guides": "guides:therapist",
   "GET /api/staff/guides/:slug": "guides:therapist",
   "GET /api/staff/timesheets": "guides:therapist",
+  "POST /api/staff/timesheets": "guides:therapist",
+  "PATCH /api/staff/timesheets/:id": "guides:therapist",
+  "DELETE /api/staff/timesheets/:id": "guides:therapist",
+  "POST /api/staff/timesheets/clock": "guides:therapist",
   // Booking a patient in, and payments for past appointments: therapists for their own diary
   "GET /api/admin/phone-booking": "phone-booking:own",
   "POST /api/admin/phone-booking": "phone-booking:own",
@@ -56,4 +61,37 @@ export const ROUTE_NEEDS: Record<string, Permission> = {
   "GET /api/staff/team": "staff:manage",
   "GET /api/staff/practitioners": "staff:manage",
   "GET /api/staff/features": "staff:manage",
+  "GET /api/admin/payment-rules": "staff:manage",
+  "POST /api/admin/payment-rules": "staff:manage",
+  "GET /api/admin/rent-statements": "kpis:view",
+  "POST /api/admin/rent-statements": "kpis:view",
+  // What's new (owners and super admins)
+  "GET /api/staff/whats-new": "features:preview",
+  "PATCH /api/staff/whats-new": "features:preview",
+  "POST /api/staff/whats-new": "features:preview",
+  // New features: also behind their switches (ROUTE_FEATURES)
+  "GET /api/admin/weekly-numbers": "kpis:view",
+  "POST /api/admin/weekly-numbers": "kpis:view",
+  "GET /api/admin/weekly-numbers/therapists": "kpis:view",
+  "GET /api/staff/stock": "stock:flag",
+  "POST /api/staff/stock": "stock:manage",
+  "GET /api/staff/stock/:id": "stock:flag",
+  "PATCH /api/staff/stock/:id": "stock:manage",
+  "POST /api/staff/stock/:id/image": "stock:manage",
+  "DELETE /api/staff/stock/:id/image": "stock:manage",
+  "POST /api/staff/stock/flag": "stock:flag",
+  "POST /api/staff/stock/undo": "stock:flag",
+  "POST /api/staff/stock/delivery": "stock:receive",
+  "POST /api/staff/stock/count": "stock:receive",
+  "POST /api/staff/stock/import": "stock:manage",
 };
+
+/**
+ * Routes of a new feature (core/features.ts): they answer 404 to anyone the feature isn't visible to, as production's
+ * requireFeature does (lib/feature-gate.ts), so nobody can tell they exist.
+ */
+export const ROUTE_FEATURES: Record<string, FeatureKey> = Object.fromEntries(
+  Object.keys(ROUTE_NEEDS).flatMap((k): [string, FeatureKey][] =>
+    k.includes("/api/admin/weekly-numbers/therapists") ? [[k, "weekly-numbers-therapists"]] : k.includes("/api/admin/weekly-numbers") ? [[k, "weekly-numbers"]] : k.includes("/api/staff/stock") ? [[k, "stock-shop"]] : []
+  )
+);

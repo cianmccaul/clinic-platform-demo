@@ -2,7 +2,7 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 import { Icon, Notice, SiteHeader } from "@/components/Brand";
-import { CLINIC_MAP_URL, CLINIC_PHONE, CLINIC_TEL, EXTRAS_SENTENCE, POLICY_SENTENCE } from "@/core/policy";
+import { CLINIC_MAP_URL, CLINIC_PHONE, CLINIC_TEL, EXTRAS_SENTENCE, FREE_POLICY_SENTENCE, POLICY_SENTENCE } from "@/core/policy";
 import { CLINIC_ADDRESS, eur, whenLong } from "@/core/format";
 import { clearDraft, readDraft, type BookingDraft } from "@/components/booking/types";
 
@@ -59,11 +59,14 @@ function icsFor(opts: { startsAtISO: string; durationMinutes?: number; title: st
 export default function ConfirmedPage() {
   const [status, setStatus] = useState<Status>({ state: "checking" });
   const [draft, setDraft] = useState<BookingDraft | null>(null);
+  // Booked with nothing to pay online: a return patient (core/return-no-payment.ts).
+  const [noPayment, setNoPayment] = useState(false);
 
   useEffect(() => {
     setDraft(readDraft());
     const params = new URLSearchParams(window.location.search);
     if (params.get("booked") === "1") {
+      setNoPayment(params.get("nopay") === "1");
       setStatus({ state: "booked" });
       return;
     }
@@ -177,7 +180,13 @@ export default function ConfirmedPage() {
               <dd>{who}</dd>
             </div>
           )}
-          {paid != null && (
+          {noPayment && (
+            <div className="summary-row">
+              <dt>Payment</dt>
+              <dd>Nothing to pay online</dd>
+            </div>
+          )}
+          {paid != null && !noPayment && (
             <div className="summary-row">
               <dt>{paidLabel}</dt>
               <dd className="tnum">
@@ -231,7 +240,7 @@ export default function ConfirmedPage() {
           <p>{EXTRAS_SENTENCE}</p>
           <h2>If you need to change it</h2>
           <p>
-            {POLICY_SENTENCE} Use <a href="/manage">Manage booking</a> or call us on <a href={CLINIC_TEL}>{CLINIC_PHONE}</a>.
+            {noPayment ? FREE_POLICY_SENTENCE : POLICY_SENTENCE} Use <a href="/manage">Manage booking</a> or call us on <a href={CLINIC_TEL}>{CLINIC_PHONE}</a>.
           </p>
         </section>
       </div>

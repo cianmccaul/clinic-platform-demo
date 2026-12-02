@@ -3,7 +3,7 @@
 import { Fragment, createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
 import { Avatar, Icon, Notice, PhoneLink } from "@/components/Brand";
 import { MARKETING_OPT_IN_HINT, MARKETING_OPT_IN_LABEL } from "@/core/mailerlite";
-import { CLINIC_EMAIL, CLINIC_MAP_URL, CLINIC_PHONE, CLINIC_TEL, EXTRAS_SENTENCE, POLICY_SENTENCE, PRIVACY_CONSENT_LABEL, PRIVACY_CONSENT_TEXT, PRIVACY_CONSENT_TITLE, PRIVACY_URL } from "@/core/policy";
+import { CLINIC_EMAIL, CLINIC_MAP_URL, CLINIC_PHONE, CLINIC_TEL, EXTRAS_SENTENCE, FREE_POLICY_SENTENCE, POLICY_SENTENCE, PRIVACY_CONSENT_LABEL, PRIVACY_CONSENT_TEXT, PRIVACY_CONSENT_TITLE, PRIVACY_URL } from "@/core/policy";
 import { CLINIC_ADDRESS, checkoutLineItem, dayLabel, dayPart, dayShort, eur, timeShort, whenShort, type DayPart } from "@/core/format";
 import { isTherapistOnlyCategory } from "@/core/areas";
 import { bioHasMore, bioSummary, parseBio, type BioBlock, type Inline } from "@/core/bio";
@@ -1337,9 +1337,12 @@ export function ReviewStep({
   returnedFromStripe,
   headingRef,
   voucher,
+  noPayment = false,
 }: {
   /** A gift voucher at checkout (v2); absent while VOUCHER_CHECKOUT is off. */
   voucher?: VoucherBox;
+  /** A return patient of a therapist with "Return patients book without paying" on: nothing to pay online (core/return-no-payment.ts). */
+  noPayment?: boolean;
   type: AppointmentType;
   practitioner: Practitioner;
   startsAtISO: string;
@@ -1367,16 +1370,16 @@ export function ReviewStep({
   const fee = type.fullPriceEUR ?? 0;
   const fromVoucher = voucher?.applied ? voucher.applied.appliedMinor / 100 : 0;
   const dueNow = Math.round((fee - fromVoucher) * 100) / 100;
-  const noCard = !!voucher?.applied && dueNow <= 0;
+  const noCard = noPayment || (!!voucher?.applied && dueNow <= 0);
   const line = checkoutLineItem(type.name, startsAtISO);
-  const payLabel = noCard ? "Book now" : savedCard ? `Pay ${eur(dueNow)} with card ending ${savedCard.last4}` : `Pay ${eur(dueNow)}`;
+  const payLabel = noPayment ? "Confirm booking" : noCard ? "Book now" : savedCard ? `Pay ${eur(dueNow)} with card ending ${savedCard.last4}` : `Pay ${eur(dueNow)}`;
 
   return (
     <section>
       <div className="step-head">
         <p className="progress">Step 5 of 5</p>
         <h1 ref={headingRef} tabIndex={-1}>
-          Review and pay
+          {noPayment ? "Review and confirm" : "Review and pay"}
         </h1>
       </div>
 
@@ -1435,7 +1438,7 @@ export function ReviewStep({
             <div className="summary-row">
               <dt>Booking for</dt>
               <dd>
-                {savedCard ? (
+                {savedCard || (!patient.firstName && savedCardEmail) ? (
                   <>
                     Your patient record
                     <br />
@@ -1459,6 +1462,13 @@ export function ReviewStep({
 
           {voucher && <VoucherField v={voucher} />}
 
+          {noPayment ? (
+            <div className="amount-due">
+              <span className="amount-due-label">Nothing to pay online</span>
+              <span className="amount">{eur(0)}</span>
+            </div>
+          ) : (
+          <>
           <dl className="line-items">
             <div>
               <dt>Appointment fee</dt>
@@ -1480,13 +1490,15 @@ export function ReviewStep({
             <span className="amount">{eur(dueNow)}</span>
           </div>
           <p className="secondary extras-line">{EXTRAS_SENTENCE}</p>
+          </>
+          )}
         </div>
 
         {/* Right: the commitment */}
         <div className="checkout-commit">
 
           <div className="stack-2">
-            <p className="policy-line">{POLICY_SENTENCE}</p>
+            <p className="policy-line">{noPayment ? FREE_POLICY_SENTENCE : POLICY_SENTENCE}</p>
             <p className="secondary">
               <a href="/cancellation-policy" target="_blank" rel="noreferrer">
                 Read the cancellation policy<span className="visually-hidden"> (opens in a new tab)</span>
@@ -1499,7 +1511,7 @@ export function ReviewStep({
               <p className="field-error" id="consent-error">
                 <Icon name="alert" />
                 <span>
-                  <span className="visually-hidden">Error: </span>Tick the box to agree before you pay
+                  <span className="visually-hidden">Error: </span>Tick the box to agree before you {noPayment ? "book" : "pay"}
                 </span>
               </p>
             )}
@@ -1534,7 +1546,7 @@ export function ReviewStep({
               <p className="field-error" id="privacy-error">
                 <Icon name="alert" />
                 <span>
-                  <span className="visually-hidden">Error: </span>Tick &ldquo;I agree&rdquo; to the privacy and sharing of information before you pay
+                  <span className="visually-hidden">Error: </span>Tick &ldquo;I agree&rdquo; to the privacy and sharing of information before you {noPayment ? "book" : "pay"}
                 </span>
               </p>
             )}
@@ -1564,7 +1576,7 @@ export function ReviewStep({
           {payError && (
             <Notice
               tone="error"
-              title={payError.slotGone ? "That time has just been taken" : "Payment didn't start"}
+              title={payError.slotGone ? "That time has just been taken" : noPayment ? "Booking didn't go through" : "Payment didn't start"}
               actions={
                 payError.slotGone ? (
                   <button className="btn btn-secondary" onClick={() => onChange(3)}>
@@ -1582,7 +1594,9 @@ export function ReviewStep({
               {submitting ? (noCard ? "Booking…" : savedCard ? "Charging your card…" : "Opening secure payment…") : payLabel}
             </button>
             <p className="handoff">
-              {noCard
+              {noPayment
+                ? "Nothing to pay online for this appointment. We'll book it straight away."
+                : noCard
                 ? "Nothing to pay by card: your gift voucher covers it. We'll book it straight away."
                 : savedCard
                   ? "We'll charge your saved card straight away. You won't need to enter it again."
@@ -1677,8 +1691,11 @@ export function BookingSummary({
   patientName,
   onChange,
   bare = false,
+  noPayment = false,
 }: {
   bare?: boolean;
+  /** Nothing to pay (return patient): the no-fee sentence instead of the cancellation policy. */
+  noPayment?: boolean;
   step: Step;
   type: AppointmentType | null;
   practitioner: Practitioner | null;
@@ -1734,7 +1751,7 @@ export function BookingSummary({
     <div className="summary-panel">
       <h2>Your booking</h2>
       {list}
-      <p className="secondary summary-policy">{POLICY_SENTENCE}</p>
+      <p className="secondary summary-policy">{noPayment ? FREE_POLICY_SENTENCE : POLICY_SENTENCE}</p>
     </div>
   );
 }

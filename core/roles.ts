@@ -44,15 +44,19 @@ export const PERMISSIONS = [
   "vouchers:manage", // gift vouchers: refund, cancel, bring over from Vaoucher, totals owed and per therapist (owners and super admins only)
   "emails:edit", // change the words of the emails the Hub sends (reception and up, 31 Oct 2026)
   "messages:use", // Call messages: messages the answering service took and emailed, ticked off when handled (reception and up, 13 Nov 2026; never therapists)
+  "features:preview", // What's new: switch new features Off / Trying / On and see them first (owners and super admins only, 27 Nov 2026)
+  "stock:flag", // the stock shop (behind the stock-shop switch): see items, Running low / We're out. Never prices. Every role (1 Dec 2026)
+  "stock:receive", // the stock shop: log deliveries and do counts (reception and up)
+  "stock:manage", // the stock shop: prices, the catalogue, paste a link, images, shelf labels (owners and super admins only)
   "shifts:manage", // extra working days in therapists' Cliniko diaries: alternate Saturdays, two Mondays a month… (reception and up, 31 Oct 2026)
 ] as const;
 export type Permission = (typeof PERMISSIONS)[number];
 
-const RECEPTION: Permission[] = ["guides:therapist", "guides:admin", "bookings:view", "bookings:manage", "phone-booking", "phone-booking:own", "clinic:controls", "tasks:use", "messages:use", "vouchers:use", "emails:edit", "shifts:manage"];
+const RECEPTION: Permission[] = ["guides:therapist", "guides:admin", "bookings:view", "bookings:manage", "phone-booking", "phone-booking:own", "clinic:controls", "tasks:use", "messages:use", "vouchers:use", "emails:edit", "shifts:manage", "stock:flag", "stock:receive"];
 const ALL: Permission[] = [...PERMISSIONS];
 
 const GRANTS: Record<Role, readonly Permission[]> = {
-  therapist: ["guides:therapist", "phone-booking:own"],
+  therapist: ["guides:therapist", "phone-booking:own", "stock:flag"],
   admin: RECEPTION,
   owner: ALL,
   superadmin: ALL,

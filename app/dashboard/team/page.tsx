@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Notice } from "@/components/Brand";
 import { DashboardShell, StaffGate } from "@/components/dashboard/staff";
+import { DashLink } from "@/components/dashboard/hq";
 import { ROLES, ROLE_LABEL, type Role } from "@/core/roles";
 import { TASK_ROLES, type TaskRole } from "@/core/features";
 
@@ -277,6 +278,7 @@ function Team() {
         ))}
 
         <FeatureSwitches setError={setError} setNotice={setNotice} />
+        <PaymentRules setError={setError} setNotice={setNotice} />
 
         <Notice title="The rules">
           <ul>
@@ -605,8 +607,13 @@ function FeatureSwitches({ setError, setNotice }: { setError: (m: string) => voi
   return (
     <section className="panel stack-3" aria-labelledby="features-title">
       <h2 id="features-title" className="panel-title">
-        Tasks tab
+        Features
       </h2>
+      <p className="panel-meta">
+        New features are switched Off, Trying or On on <DashLink href="/dashboard/whats-new">What&apos;s new</DashLink>. Hub invoices are on:{" "}
+        <DashLink href="/dashboard/invoices">Invoices</DashLink>.
+      </p>
+      <h3 className="panel-title">Tasks tab</h3>
       <p className="panel-meta">
         Who has the Tasks tab and the clinic tree. Switched off, the tile and page disappear for that role; nobody&apos;s tasks are deleted. Therapists never
         have it.
@@ -615,6 +622,53 @@ function FeatureSwitches({ setError, setNotice }: { setError: (m: string) => voi
         <label key={r} className="checkbox">
           <input type="checkbox" checked={tasks[r]} disabled={saving} onChange={() => toggle(r)} />
           <span>{ROLE_LABEL[r]}</span>
+        </label>
+      ))}
+    </section>
+  );
+}
+
+/** "Return patients book without paying", per therapist (core/return-no-payment.ts). Off for everyone until switched on here. */
+function PaymentRules({ setError, setNotice }: { setError: (m: string) => void; setNotice: (m: string) => void }) {
+  const [rows, setRows] = useState<{ id: string; name: string; returnNoPayment: boolean }[] | null>(null);
+  const [saving, setSaving] = useState<string | null>(null);
+  useEffect(() => {
+    fetch("/api/admin/payment-rules", { cache: "no-store" })
+      .then((r) => r.json())
+      .then((j) => (j.practitioners ? setRows(j.practitioners) : setError(j.error || "Couldn't load the payment rules.")))
+      .catch(() => setError("Couldn't load the payment rules."));
+  }, [setError]);
+  const toggle = async (row: { id: string; name: string; returnNoPayment: boolean }) => {
+    const on = !row.returnNoPayment;
+    if (on && !window.confirm(`Let ${row.name}'s return patients book without paying?\n\nNo card is taken, so no-shows and late cancellations can't be charged, and anyone who picks "Return Patient" books free.`)) return;
+    setSaving(row.id);
+    try {
+      const res = await fetch("/api/admin/payment-rules", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ practitionerId: row.id, returnNoPayment: on }) });
+      const j = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(j.error || "Couldn't change that.");
+      setRows((rs) => rs?.map((r) => (r.id === row.id ? { ...r, returnNoPayment: !!j.returnNoPayment } : r)) ?? null);
+      setNotice(`${row.name}: return patients ${j.returnNoPayment ? "now book without paying" : "pay as normal again"}.`);
+    } catch (e: any) {
+      setError(e.message);
+    } finally {
+      setSaving(null);
+    }
+  };
+  return (
+    <section className="panel stack-3" aria-labelledby="payment-rules-title">
+      <h2 id="payment-rules-title" className="panel-title">
+        Payment rules
+      </h2>
+      <h3 className="panel-title">Return patients book without paying</h3>
+      <p className="panel-meta">
+        For a therapist switched on here, a patient who picks Return Patient (or a Return appointment type) books online, by phone or with the therapist without
+        paying. New patients and other treatments pay as normal. No card is taken, so no-shows and late cancellations can&apos;t be charged.
+      </p>
+      {!rows && <p className="secondary">Loading…</p>}
+      {rows?.map((r) => (
+        <label key={r.id} className="checkbox">
+          <input type="checkbox" checked={r.returnNoPayment} disabled={saving !== null} onChange={() => toggle(r)} />
+          <span>{r.name}</span>
         </label>
       ))}
     </section>

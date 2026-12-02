@@ -246,6 +246,11 @@ export default function BookingFlow({ reception }: { reception?: { adminKey: str
   const [returning, setReturning] = useState<ReturningState>(EMPTY_RETURNING);
   const verifiedOnFile = returning.stage === "verified" && !!returning.token;
   const payingWithSavedCard = verifiedOnFile && !!returning.card;
+  // Return patients of a therapist with that switch on book without paying (core/return-no-payment.ts).
+  // Display only: /api/checkout decides again from the practitioner, the type and the answer.
+  // Past the free-booking cap for this email: checked when the details step is done, so the review shows the price and Pay.
+  const [overFreeCap, setOverFreeCap] = useState(false);
+  const noPayment = !!selectedPractitioner?.returnNoPayment && patientKind !== "new" && !overFreeCap;
 
   // ---- Step 5: review and pay ----
   // Everyone pays the full fee when they book (8 Oct 2026): no choice to make.
@@ -674,7 +679,7 @@ export default function BookingFlow({ reception }: { reception?: { adminKey: str
     goTo(4);
   }
 
-  function continueFromDetails() {
+  async function continueFromDetails() {
     const p = { ...patient, dateOfBirth: normaliseDateOfBirth(patient.dateOfBirth) };
     if (p.dateOfBirth !== patient.dateOfBirth) setPatient(p);
     const errors = verifiedOnFile ? validate(p, returning.missing) : validate(p);
@@ -682,6 +687,16 @@ export default function BookingFlow({ reception }: { reception?: { adminKey: str
     if (Object.keys(errors).length) {
       setTimeout(() => errorSummaryRef.current?.focus(), 0);
       return;
+    }
+    setOverFreeCap(false);
+    if (selectedPractitioner?.returnNoPayment && selectedType && patientKind !== "new") {
+      // Is it still free for this email (the cap)? Display only; on any error the review stays as it was and checkout decides.
+      const r = await fetch("/api/free-booking-check", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ practitionerId: selectedPractitioner.id, appointmentTypeId: selectedType.id, email: verifiedOnFile ? returning.email : p.email, visit: patientKind ?? undefined }),
+      }).then((res) => (res.ok ? res.json() : null)).catch(() => null);
+      if (r && r.free === false) setOverFreeCap(true);
     }
     goTo(5);
   }
@@ -865,7 +880,7 @@ export default function BookingFlow({ reception }: { reception?: { adminKey: str
       (!policyAccepted ? consentRef : privacyRef).current?.focus();
       return;
     }
-    if (payingWithSavedCard) return handleChargeSavedCard();
+    if (payingWithSavedCard && !noPayment) return handleChargeSavedCard();
     return handleCheckout();
   }
 
@@ -967,7 +982,7 @@ export default function BookingFlow({ reception }: { reception?: { adminKey: str
           policyAccepted,
           privacyAcknowledged,
           marketingOptIn,
-          ...voucherBody,
+          ...(noPayment ? {} : voucherBody),
           ...checkoutPatientBody(),
         }),
       });
@@ -979,7 +994,7 @@ export default function BookingFlow({ reception }: { reception?: { adminKey: str
       }
       if (data.code === "voucher") {
         voucherProblem(data.error);
-      } else if (data.code === "voucher_unsure" || data.code === "voucher_booking_failed") {
+      } else if (["voucher_unsure", "voucher_booking_failed", "booking_unsure", "booking_failed"].includes(data.code)) {
         setPayError({ message: data.error });
       } else if (data.code === "paused") {
         setPausedMessage(data.error);
@@ -1141,6 +1156,7 @@ export default function BookingFlow({ reception }: { reception?: { adminKey: str
     startsAtISO: selectedTime,
     patientName: payingWithSavedCard && !patient.firstName ? "Saved card" : patient.firstName ? `${patient.firstName} ${patient.lastName}`.trim() : null,
     onChange: (s: Step) => goToStep(s),
+    noPayment,
   };
 
   if (reception && shownStep === 5 && selectedType && selectedPractitioner && selectedTime && businessId) {
@@ -1181,7 +1197,8 @@ export default function BookingFlow({ reception }: { reception?: { adminKey: str
             practitioner={selectedPractitioner}
             startsAtISO={selectedTime}
             patient={patient}
-            savedCard={payingWithSavedCard ? returning.card : null}
+            savedCard={payingWithSavedCard && !noPayment ? returning.card : null}
+            noPayment={noPayment}
             savedCardEmail={returning.email}
             consent={policyAccepted}
             setConsent={(v) => {
@@ -1210,7 +1227,7 @@ export default function BookingFlow({ reception }: { reception?: { adminKey: str
             returnedFromStripe={returnedFromStripe}
             headingRef={headingRef}
             voucher={
-              voucherOn
+              voucherOn && !noPayment
                 ? {
                     input: voucherInput,
                     setInput: (v) => {

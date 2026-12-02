@@ -1,0 +1,705 @@
+/*
+ * The stock shop: its own colour tokens and motion, scoped to .stock so the rest of
+ * the Hub is untouched. Stock figures always sit on solid surfaces, never glass. Light-mode text pairs are checked
+ * for 4.5:1 in tests/core/stock-contrast.test.ts, which reads this file: keep each token on its own line.
+ */
+.stock {
+  --stock-bg: #f6f8f8;
+  --stock-surface: #ffffff;
+  --stock-line: #d5dde0;
+  --stock-ink: #1f2a30;
+  --stock-muted: #4f5d64;
+  --stock-brand: #2f6f73;
+  --stock-on-brand: #ffffff;
+  --stock-ok-bg: #e6f2ec;
+  --stock-ok-text: #2e6b4f;
+  --stock-soon-bg: #fdf1dc;
+  --stock-soon-text: #8a5a00;
+  --stock-now-bg: #fbe9e7;
+  --stock-now-text: #a33a2e;
+  --stock-now-icon: #d1342a;
+  --stock-unknown-bg: #eceff1;
+  --stock-unknown-text: #44525a;
+  --stock-ordered-bg: #e8eef8;
+  --stock-ordered-text: #2c4f86;
+  /* Material 3 motion. */
+  --stock-ease: cubic-bezier(0.2, 0, 0, 1);
+  --stock-decel: cubic-bezier(0.05, 0.7, 0.1, 1);
+  color: var(--stock-ink);
+  font-variant-numeric: tabular-nums;
+}
+@media (prefers-color-scheme: dark) {
+  .hq:not([data-theme="light"]) .stock {
+    --stock-bg: #11181b;
+    --stock-surface: #182226;
+    --stock-line: #2b383d;
+    --stock-ink: #e6ecee;
+    --stock-muted: #a9b6bb;
+    --stock-brand: #7cc4c8;
+    --stock-on-brand: #0e2224;
+    --stock-ok-bg: #1e3329;
+    --stock-ok-text: #8fd3b0;
+    --stock-soon-bg: #33290f;
+    --stock-soon-text: #e9c27a;
+    --stock-now-bg: #3a2020;
+    --stock-now-text: #f0a497;
+    --stock-now-icon: #f0a497;
+    --stock-unknown-bg: #263035;
+    --stock-unknown-text: #b7c3c9;
+    --stock-ordered-bg: #1d2a3d;
+    --stock-ordered-text: #a9c3ee;
+  }
+}
+.hq[data-theme="dark"] .stock {
+  --stock-bg: #11181b;
+  --stock-surface: #182226;
+  --stock-line: #2b383d;
+  --stock-ink: #e6ecee;
+  --stock-muted: #a9b6bb;
+  --stock-brand: #7cc4c8;
+  --stock-on-brand: #0e2224;
+  --stock-ok-bg: #1e3329;
+  --stock-ok-text: #8fd3b0;
+  --stock-soon-bg: #33290f;
+  --stock-soon-text: #e9c27a;
+  --stock-now-bg: #3a2020;
+  --stock-now-text: #f0a497;
+  --stock-now-icon: #f0a497;
+  --stock-unknown-bg: #263035;
+  --stock-unknown-text: #b7c3c9;
+  --stock-ordered-bg: #1d2a3d;
+  --stock-ordered-text: #a9c3ee;
+}
+
+.stock * {
+  box-sizing: border-box;
+}
+.stock .stock-muted {
+  color: var(--stock-muted);
+}
+.stock.stock-stack,
+.stock .stock-stack {
+  display: grid;
+  gap: 16px;
+}
+
+/* Buttons: 44px at least everywhere; the flag and count buttons are bigger (56–64px). */
+.stock .stock-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--stock-line);
+  border-radius: 12px;
+  background: var(--stock-surface);
+  color: var(--stock-ink);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: none;
+  transition: background-color 150ms var(--stock-ease), transform 120ms var(--stock-ease);
+}
+.stock .stock-btn:active {
+  transform: scale(0.98);
+}
+.stock .stock-btn:focus-visible,
+.stock .stock-chip-btn:focus-visible,
+.stock input:focus-visible,
+.stock select:focus-visible {
+  outline: 3px solid var(--stock-brand);
+  outline-offset: 2px;
+}
+.stock .stock-btn[disabled] {
+  opacity: 0.6;
+  cursor: default;
+}
+.stock .stock-btn-primary {
+  background: var(--stock-brand);
+  border-color: var(--stock-brand);
+  color: var(--stock-on-brand);
+}
+.stock .stock-btn-big {
+  min-height: 60px;
+  font-size: 17px;
+  border-radius: 14px;
+}
+.stock .stock-btn-low {
+  background: var(--stock-soon-bg);
+  border-color: var(--stock-soon-bg);
+  color: var(--stock-soon-text);
+}
+.stock .stock-btn-out {
+  background: var(--stock-now-bg);
+  border-color: var(--stock-now-bg);
+  color: var(--stock-now-text);
+}
+
+/* Search, category and status chips. */
+.stock .stock-toolbar {
+  display: grid;
+  gap: 10px;
+}
+.stock .stock-search {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--stock-line);
+  border-radius: 12px;
+  background: var(--stock-surface);
+  color: var(--stock-ink);
+  font: inherit;
+}
+.stock .stock-chips {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding-bottom: 2px;
+  scrollbar-width: none;
+}
+.stock .stock-chip-btn {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--stock-line);
+  border-radius: 999px;
+  background: var(--stock-surface);
+  color: var(--stock-ink);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+.stock .stock-chip-btn[aria-pressed="true"] {
+  background: var(--stock-ink);
+  border-color: var(--stock-ink);
+  color: var(--stock-surface);
+}
+
+/* Status chips: shape + word, never colour alone. */
+.stock .stock-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px 3px 8px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+  transition: background-color 200ms linear, color 200ms linear;
+}
+.stock .stock-chip svg {
+  flex: none;
+}
+.stock .stock-chip-ok {
+  background: var(--stock-ok-bg);
+  color: var(--stock-ok-text);
+}
+.stock .stock-chip-soon,
+.stock .stock-chip-low {
+  background: var(--stock-soon-bg);
+  color: var(--stock-soon-text);
+}
+.stock .stock-chip-now,
+.stock .stock-chip-out {
+  background: var(--stock-now-bg);
+  color: var(--stock-now-text);
+}
+.stock .stock-chip-now svg,
+.stock .stock-chip-out svg {
+  color: var(--stock-now-icon);
+}
+.stock .stock-chip-unknown {
+  background: var(--stock-unknown-bg);
+  color: var(--stock-unknown-text);
+}
+.stock .stock-chip-ordered {
+  background: var(--stock-ordered-bg);
+  color: var(--stock-ordered-text);
+}
+
+/* The grid: cards on solid surfaces, one column on phones. */
+.stock .stock-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 16px;
+}
+.stock .stock-card {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  border: 1px solid var(--stock-line);
+  border-radius: 16px;
+  background: var(--stock-surface);
+  overflow: hidden;
+  animation: stock-settle 250ms var(--stock-decel);
+}
+.stock .stock-photo {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  background: #ffffff;
+  border-bottom: 1px solid var(--stock-line);
+}
+.stock .stock-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.stock .stock-photo span {
+  color: #4f5d64;
+  font-size: 13px;
+}
+.stock .stock-card-body {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  padding: 12px 14px 14px;
+}
+.stock .stock-card h2,
+.stock .stock-card h3 {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.3;
+}
+.stock .stock-card h2 a {
+  color: inherit;
+  text-decoration: none;
+}
+.stock .stock-card h2 a:hover {
+  text-decoration: underline;
+}
+.stock .stock-line {
+  margin: 0;
+  font-size: 14px;
+  color: var(--stock-muted);
+}
+.stock .stock-price {
+  margin: 0;
+  font-weight: 600;
+}
+.stock .stock-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.stock .stock-actions .stock-btn {
+  flex: 1 1 auto;
+}
+@media (max-width: 640px) {
+  .stock .stock-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+  .stock .stock-card {
+    grid-template-columns: 96px minmax(0, 1fr);
+    grid-template-rows: none;
+  }
+  .stock .stock-photo {
+    border-bottom: 0;
+    border-right: 1px solid var(--stock-line);
+    align-self: stretch;
+  }
+}
+
+.stock .stock-empty {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  padding: 40px 16px;
+  text-align: center;
+  border: 1px dashed var(--stock-line);
+  border-radius: 16px;
+  background: var(--stock-surface);
+}
+.stock .stock-panel {
+  padding: 16px;
+  border: 1px solid var(--stock-line);
+  border-radius: 16px;
+  background: var(--stock-surface);
+}
+.stock .stock-panel h2 {
+  margin: 0 0 8px;
+  font-size: 17px;
+}
+.stock .stock-form {
+  display: grid;
+  gap: 12px;
+}
+.stock .stock-form label {
+  display: grid;
+  gap: 4px;
+  font-weight: 600;
+  font-size: 14px;
+}
+.stock .stock-form input,
+.stock .stock-form select {
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--stock-line);
+  border-radius: 10px;
+  background: var(--stock-surface);
+  color: var(--stock-ink);
+  font: inherit;
+  font-weight: 400;
+}
+.stock .stock-form .stock-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 12px;
+}
+.stock .stock-check {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--stock-soon-bg);
+  color: var(--stock-soon-text);
+  font-size: 14px;
+}
+.stock .stock-history {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 6px;
+  font-size: 14px;
+}
+.stock .stock-history .is-undone {
+  text-decoration: line-through;
+  color: var(--stock-muted);
+}
+
+/* Undo toast: solid, stays until the next action or 8s, with a close button. */
+.stock-toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(16px + env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: min(560px, calc(100vw - 32px));
+  padding: 10px 10px 10px 16px;
+  border-radius: 14px;
+  background: #1f2a30;
+  color: #ffffff;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+  animation: stock-rise 250ms var(--stock-decel, ease-out);
+}
+.stock-toast p {
+  flex: 1;
+  margin: 0;
+}
+.stock-toast button {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: #ffffff;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.stock-toast button:focus-visible {
+  outline: 3px solid #7cc4c8;
+}
+.stock-toast .stock-toast-left {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+.stock-toast .stock-toast-left button {
+  background: rgb(255 255 255 / 0.14);
+}
+
+/* Phones: a bottom tab bar in place of the tabs at the top. */
+.stock-tabbar {
+  display: none;
+}
+@media (max-width: 720px) {
+  .hq-page:has(.stock) .hq-tabs {
+    display: none;
+  }
+  .stock.stock-stack {
+    padding-bottom: 80px;
+  }
+  .stock-tabbar {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 30;
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+    padding-bottom: env(safe-area-inset-bottom);
+    border-top: 1px solid var(--stock-line);
+    background: var(--stock-surface);
+  }
+  .stock-tabbar a {
+    display: grid;
+    place-items: center;
+    min-height: 56px;
+    color: var(--stock-muted);
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: none;
+  }
+  .stock-tabbar a[aria-current="page"] {
+    color: var(--stock-brand);
+    box-shadow: inset 0 3px 0 var(--stock-brand);
+  }
+  .stock-toast {
+    bottom: calc(72px + env(safe-area-inset-bottom));
+  }
+}
+
+/* Count mode: full screen, phone-first, on a solid surface. */
+.stock-count {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  background: var(--stock-bg);
+  overflow-y: auto;
+}
+.stock-count-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--stock-line);
+  background: var(--stock-surface);
+}
+.stock-count-head p {
+  flex: 1;
+  margin: 0;
+  font-weight: 600;
+}
+.stock-progress {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--stock-unknown-bg);
+  overflow: hidden;
+}
+.stock-progress span {
+  display: block;
+  height: 100%;
+  background: var(--stock-brand);
+  transition: width 250ms var(--stock-ease);
+}
+.stock-count-body {
+  display: grid;
+  align-content: start;
+  justify-items: center;
+  gap: 12px;
+  width: min(480px, 100%);
+  margin: 0 auto;
+  padding: 16px;
+  text-align: center;
+}
+.stock-count-body .stock-photo {
+  width: 140px;
+  border: 1px solid var(--stock-line);
+  border-radius: 16px;
+  overflow: hidden;
+}
+.stock-count-body h2 {
+  margin: 0;
+  font-size: 20px;
+}
+.stock-count-number {
+  width: 3.5em;
+  border: 0;
+  background: transparent;
+  color: var(--stock-ink);
+  font: inherit;
+  font-size: 56px;
+  font-weight: 700;
+  line-height: 1;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+.stock-count-number::-webkit-inner-spin-button,
+.stock-count-number::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+.stock-steppers {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+  width: 100%;
+}
+.stock-steppers .stock-btn {
+  min-height: 64px;
+  font-size: 28px;
+}
+.stock-toggle {
+  display: inline-flex;
+  border: 1px solid var(--stock-line);
+  border-radius: 12px;
+  overflow: hidden;
+}
+.stock-toggle button {
+  min-height: 44px;
+  padding: 0 18px;
+  border: 0;
+  background: var(--stock-surface);
+  color: var(--stock-ink);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.stock-toggle button[aria-pressed="true"] {
+  background: var(--stock-ink);
+  color: var(--stock-surface);
+}
+.stock-count-foot {
+  padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--stock-line);
+  background: var(--stock-surface);
+}
+.stock-count-foot .stock-btn {
+  width: min(480px, 100%);
+  margin: 0 auto;
+  display: flex;
+}
+
+/* The check that draws in (count finished, flag saved). */
+.stock-check-draw path {
+  stroke-dasharray: 30;
+  stroke-dashoffset: 30;
+  animation: stock-draw 320ms var(--stock-ease) forwards;
+}
+
+@keyframes stock-settle {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+@keyframes stock-rise {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 8px);
+  }
+}
+@keyframes stock-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+/* Reduce Motion: fades only; no slides, scaling or drawing. */
+@media (prefers-reduced-motion: reduce) {
+  .stock .stock-card,
+  .stock-toast {
+    animation: stock-fade 200ms linear;
+  }
+  .stock .stock-btn,
+  .stock-progress span {
+    transition: none;
+  }
+  .stock .stock-btn:active {
+    transform: none;
+  }
+  .stock-check-draw path {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes stock-fade {
+  from {
+    opacity: 0;
+  }
+}
+/* Reduce Transparency: nothing here is see-through already; the toast's shadow goes too. */
+@media (prefers-reduced-transparency: reduce) {
+  .stock-toast {
+    box-shadow: none;
+    border: 1px solid #000000;
+  }
+}
+
+/* Shelf labels: A4, 3 × 7 labels (63.5 × 38.1 mm, the common sheet). */
+.stock-labels {
+  display: grid;
+  grid-template-columns: repeat(3, 63.5mm);
+  grid-auto-rows: 38.1mm;
+  gap: 0 2.5mm;
+  width: 210mm;
+  margin: 0 auto;
+  padding: 15.15mm 7.25mm;
+  background: #ffffff;
+  color: #000000;
+}
+.stock-label {
+  display: grid;
+  grid-template-columns: 30mm 1fr;
+  align-items: center;
+  gap: 2mm;
+  padding: 2mm 3mm;
+  overflow: hidden;
+  border: 1px dashed #c7cdd0;
+}
+.stock-label svg {
+  width: 30mm;
+  height: 30mm;
+}
+.stock-label strong {
+  display: block;
+  font-size: 10pt;
+  line-height: 1.2;
+}
+.stock-label span {
+  display: block;
+  font-size: 8pt;
+  margin-top: 1mm;
+}
+@media print {
+  @page {
+    size: A4;
+    margin: 0;
+  }
+  body * {
+    visibility: hidden;
+  }
+  .stock-labels,
+  .stock-labels * {
+    visibility: visible;
+  }
+  .stock-labels {
+    position: absolute;
+    left: 0;
+    top: 0;
+  }
+  .stock-label {
+    border-color: transparent;
+    break-inside: avoid;
+  }
+}
+
+/* Demo: "Paste link" is simulated; the sample links are one tap each. */
+.stock .stock-demo-note ul {
+  margin: 6px 0 0;
+  padding-left: 18px;
+}
+.stock .stock-link {
+  padding: 2px 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+  text-align: left;
+}

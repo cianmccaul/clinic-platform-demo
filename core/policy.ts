@@ -39,6 +39,9 @@ export const POLICY_SENTENCE =
   `Free to cancel or change until ${CANCEL_WINDOW_HOURS} hours before. ` +
   `After that, or if you miss the appointment, the full appointment fee is charged.`;
 
+/** The same, for a booking made with nothing to pay (return patients, core/return-no-payment.ts): there's no card to charge a fee to. */
+export const FREE_POLICY_SENTENCE = `Nothing to pay online. Please give us ${CANCEL_WINDOW_HOURS} hours' notice if you need to cancel.`;
+
 /**
  * Extra treatments (clinic, 8 Oct 2026): shockwave, laser and similar are
  * charged on top of the appointment fee, only with the patient's agreement.

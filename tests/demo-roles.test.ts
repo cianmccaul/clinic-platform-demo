@@ -7,19 +7,14 @@ import { afterEach, describe, expect, test } from "vitest";
 import { homeLabel, navLabels } from "@/core/nav";
 import { PERMISSIONS, can } from "@/core/roles";
 import type { Db } from "@/demo/server/db";
-import { NOT_YOUR_ROLE, dispatch, routeNeed, staffRoutes } from "@/demo/server/router";
-import { ROUTE_NEEDS } from "@/demo/server/permissions";
+import { NOT_FOUND, NOT_YOUR_ROLE, dispatch, routeNeed, staffRoutes } from "@/demo/server/router";
+import { ROUTE_FEATURES, ROUTE_NEEDS } from "@/demo/server/permissions";
+import { featureVisible } from "@/core/features";
+import { currentFeatures } from "@/demo/features";
 import { seedDb } from "@/demo/server/seed";
 import { DEFAULT_ROLE, DEMO_ROLES, PERSONAS, currentRole, demoMe, parseRole, resetDemoRole, setDemoRole, type DemoRole } from "@/demo/roles";
 import { pageAfterSwitch } from "@/demo/switch-role";
-import "@/demo/server/routes/patient";
-import "@/demo/server/routes/staff";
-import "@/demo/server/routes/reception";
-import "@/demo/server/routes/money";
-import "@/demo/server/routes/waitlist";
-import "@/demo/server/routes/readonly";
-import "@/demo/server/routes/vouchers";
-import "@/demo/server/routes/messages";
+import "@/demo/server/routes";
 
 const NOW = Date.parse("2026-11-10T09:15:00Z");
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -65,7 +60,10 @@ describe("the sidebar and home page follow the role (the real navFor)", () => {
 
   test("Owner: Overview, and every group", () => {
     expect(homeLabel(demoMe("owner"))).toBe("Overview");
-    expect(nav("owner")).toEqual(expect.arrayContaining(["Overview", "Today › Call messages", "Performance › Clinic KPIs", "Performance › Marketing", "Team › Team", "Team › People & access", "Team › Rota › Timesheets"]));
+    expect(nav("owner")).toEqual(
+      expect.arrayContaining(["Overview", "Today › Call messages", "Today › Not invoiced yet", "Payments › Rent statements", "Performance › Numbers › Clinic KPIs", "Performance › Marketing", "Team › People & access", "Team › Timesheets", "Menu › What's new"])
+    );
+    expect(nav("owner")).not.toContain("Team › Team");
   });
 
   test("Reception: Front desk; no KPIs, stats, marketing, team or people & access", () => {
@@ -76,7 +74,7 @@ describe("the sidebar and home page follow the role (the real navFor)", () => {
   });
 
   test("Therapist: Home and their own pages only", () => {
-    expect(nav("therapist")).toEqual(["Home", "Today › Book a patient in", "Payments › Payment for a past appointment", "Team › Rota", "Menu › Your sign-in", "Menu › Guides"]);
+    expect(nav("therapist")).toEqual(["Home", "Today › Book a patient in", "Payments › Payment for a past appointment", "Team › Timesheets", "Menu › Your sign-in", "Menu › Guides"]);
   });
 
   test("switching stays on the page when the new role opens it, otherwise goes home", () => {
@@ -105,7 +103,10 @@ describe("the pretend server checks the role on every staff request", () => {
       as(r);
       for (const [key, need] of gets) {
         const res = call(db, "GET", key.slice(4));
-        if (can(r, need)) expect(res.status, `${r} ${key}`).not.toBe(403);
+        // A new feature's route answers 404 to anyone it isn't visible to, a missing permission included (production's requireFeature).
+        const feature = ROUTE_FEATURES[key];
+        if (can(r, need) && (!feature || featureVisible(feature, demoMe(r), currentFeatures()[feature]))) expect(res.status, `${r} ${key}`).not.toBe(403);
+        else if (feature) expect(res, `${r} ${key}`).toEqual({ status: 404, json: { error: NOT_FOUND } });
         else expect(res, `${r} ${key}`).toEqual({ status: 403, json: { error: NOT_YOUR_ROLE } });
       }
     }

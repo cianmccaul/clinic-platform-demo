@@ -40,7 +40,7 @@ export default function DashboardHome() {
         {me.strong && <WaitingDevices devices={me.waitingDevices} onChange={reload} />}
         {me.strong && me.approvesDevices && <TeamWaitingDevices />}
         <FaceIdTip me={me} />
-        {me.limited ? null : owner ? <Overview perms={me.permissions} /> : <FrontDesk perms={me.permissions} timesheets={me.timesheets} desk={desk} />}
+        {me.limited ? null : owner ? <Overview perms={me.permissions} features={me.features} /> : <FrontDesk perms={me.permissions} timesheets={me.timesheets} desk={desk} />}
       </div>
     </DashboardShell>
   );

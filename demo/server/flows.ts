@@ -362,7 +362,8 @@ export type CancelMode = "refund" | "keep" | "charge_full";
 /** Cancel under the policy (production's lib/manage.ts cancelBooking). */
 export function cancelBooking(db: Db, now: number, b: BookingRecord, by: "patient" | "clinic", clinicMode?: CancelMode, staffName = "Reception") {
   const late = !isOutsideCancelWindow(b.startsAtISO, now);
-  const mode: CancelMode = by === "patient" ? (late ? "charge_full" : "refund") : clinicMode ?? "refund";
+  // Booked with nothing to pay (a return patient): never a refund, never a late fee (production forces "keep").
+  const mode: CancelMode = b.noPayment ? "keep" : by === "patient" ? (late ? "charge_full" : "refund") : clinicMode ?? "refund";
   const held = netPaidMinor(b);
   let refunded = 0;
   let lateFee = 0;
@@ -389,7 +390,8 @@ export function cancelBooking(db: Db, now: number, b: BookingRecord, by: "patien
   b.cancelledBy = by;
   b.lateCancellation = late && mode !== "refund";
   cancelAppointment(db, now, b.appointmentId, `Cancelled by ${by === "patient" ? "the patient online" : staffName}${refunded ? `, refunded ${euro(refunded)}` : ""}`);
-  if (b.patientEmail) {
+  if (b.patientEmail && b.noPayment) sendEmail(db, now, b.patientEmail, `Cancelled: ${plainType(b.appointmentTypeName)}, ${whenShort(b.startsAtISO)}`, `Hi ${(b.patientName ?? "").split(" ")[0] || "there"},\n\nYour ${plainType(b.appointmentTypeName)} with ${practitionerName(b.practitionerId)} on ${whenLong(b.startsAtISO)} is cancelled. There was nothing to pay, so there's nothing to refund.\n\n[Book again](/)`);
+  else if (b.patientEmail) {
     if (refunded) mail(db, now, b.patientEmail, "cancel_refund", { ...factsFor(b), amount: euro(refunded) });
     else mail(db, now, b.patientEmail, "cancel_fee", { ...factsFor(b), amount: euro(held + lateFee) });
   }

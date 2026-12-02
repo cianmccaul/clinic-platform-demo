@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { ONLINE_BOOKING_WEEKS_AHEAD, dublinDay, onlineBookingWeeks } from "@/core/policy";
-import { CANCEL_WINDOW_HOURS, CLINIC_PHONE, CLINIC_TEL, POLICY_SENTENCE, euro } from "@/lib/policy";
+import { CANCEL_WINDOW_HOURS, CLINIC_PHONE, CLINIC_TEL, FREE_POLICY_SENTENCE, POLICY_SENTENCE, euro } from "@/lib/policy";
 import { dayLabel, dayLong, dayShort, timeShort, whenLong } from "@/core/format";
 import { Icon, Notice, SiteHeader } from "@/components/Brand";
 import { CodeEntry } from "@/components/booking/Steps";
@@ -28,6 +28,8 @@ type Booking = {
   paidInFull: boolean;
   fullPriceMinor?: number | null;
   freeCancellation: boolean;
+  /** Booked with nothing to pay (return patient): the no-fee sentence, not the cancellation policy. */
+  noPayment?: boolean;
   canCancelOnline: boolean;
   canReschedule: boolean;
 };
@@ -254,6 +256,8 @@ export default function ManagePage() {
     await loadBookings(token!);
   }
 
+  // Every booking listed has nothing to pay (return patients): the no-fee sentence at the top, not the cancellation policy.
+  const allFree = stage === "list" && bookings.length > 0 && bookings.every((b) => b.noPayment);
   const byDay = (list: string[]) => {
     const m = new Map<string, string[]>();
     for (const t of list) m.set(dublinDay(t), [...(m.get(dublinDay(t)) ?? []), t]);
@@ -268,7 +272,7 @@ export default function ManagePage() {
           <h1 ref={headingRef} tabIndex={-1}>
             {stage === "list" ? "Your bookings" : stage === "code" ? "Check your email" : "Manage a booking"}
           </h1>
-          {stage !== "code" && <p className="lede">{POLICY_SENTENCE}</p>}
+          {stage !== "code" && <p className="lede">{allFree ? FREE_POLICY_SENTENCE : POLICY_SENTENCE}</p>}
         </div>
 
         {error && (
@@ -402,6 +406,7 @@ export default function ManagePage() {
                     </div>
                   )}
                 </dl>
+                {b.noPayment && !allFree && <p className="secondary">{FREE_POLICY_SENTENCE}</p>}
 
                 {confirmingCancel === b.appointmentId ? (
                   <Notice

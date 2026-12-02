@@ -38,6 +38,9 @@ export type Me =
       /** Who can approve this device, when the session is limited (lib/staff-me.ts). */
       approvers: string[];
       permissions: Permission[];
+      /** New features this person may see (core/features.ts featureVisible). */
+      features: string[];
+      hubInvoices: boolean;
       ownPractitionerId: string | null;
       guides: string[];
     };
@@ -267,7 +270,8 @@ export function SignIn() {
  */
 function useGoHome() {
   const home = useDashHref()("/dashboard");
-  return useCallback(() => window.location.assign(home), [home]);
+  // A stock shop item (a shelf QR code): back to that item, not home.
+  return useCallback(() => (/^(\/dashboard)?\/stock\/[^/]+$/.test(window.location.pathname) ? window.location.reload() : window.location.assign(home)), [home]);
 }
 
 function StaffSignIn() {

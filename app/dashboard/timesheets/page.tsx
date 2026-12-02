@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Notice } from "@/components/Brand";
 import { DashboardShell, StaffGate } from "@/components/dashboard/staff";
+import { CLOCK_EVENT } from "@/components/dashboard/hq";
 import {
   TIMESHEET_TYPES,
   TYPE_LABEL,
@@ -11,6 +12,7 @@ import {
   clock,
   clockLabel,
   duration,
+  monthEnd,
   parseClock,
   payableMinutes,
   totals,
@@ -95,6 +97,9 @@ function Timesheets() {
   }, [person, range]);
   useEffect(() => {
     load();
+    // Clocked in or out from the top bar's button.
+    window.addEventListener(CLOCK_EVENT, load);
+    return () => window.removeEventListener(CLOCK_EVENT, load);
   }, [load]);
 
   if (error && !data) {
@@ -146,7 +151,8 @@ function Timesheets() {
     const r = await send("/api/staff/timesheets/clock", "POST", { action });
     setBusy(false);
     setNotice(r.ok ? { tone: "success", text: r.data.message } : { tone: "warning", text: r.data.error ?? "That didn't work." });
-    load();
+    // The top bar's button follows (and this page reloads from the same event).
+    window.dispatchEvent(new Event(CLOCK_EVENT));
   }
 
   const setPeriod = (from: string, to: string) => setRange({ from, to });
@@ -223,13 +229,13 @@ function Timesheets() {
           </div>
         </div>
         <div className="actions">
-          <button className="btn btn-secondary" onClick={() => setPeriod(weekOf(today), today)}>
+          <button className="btn btn-secondary" onClick={() => setPeriod(weekOf(today), addDays(weekOf(today), 6))}>
             This week
           </button>
           <button className="btn btn-secondary" onClick={() => setPeriod(addDays(weekOf(today), -7), addDays(weekOf(today), -1))}>
             Last week
           </button>
-          <button className="btn btn-secondary" onClick={() => setPeriod(monthStart, today)}>
+          <button className="btn btn-secondary" onClick={() => setPeriod(monthStart, monthEnd(today))}>
             This month
           </button>
           <a className="btn btn-secondary" href={exportUrl}>
@@ -255,7 +261,7 @@ function Timesheets() {
 
         {everyone && <Totals entries={data.entries} people={data.people} />}
 
-        <EntryList entries={data.entries} showName={everyone || viewing !== me.id} onEdit={startForm} onDelete={remove} />
+        <EntryList entries={data.entries} today={today} showName={everyone || viewing !== me.id} onEdit={startForm} onDelete={remove} />
 
         {data.entries.length === 0 && <p className="secondary">No entries between {dayLabel(range.from)} and {dayLabel(range.to)}.</p>}
         {!everyone && viewing !== me.id && <p className="secondary">Showing {nameOf(viewing)}&apos;s timesheet.</p>}
@@ -318,7 +324,7 @@ function EntryForm({
         </div>
         <div className="field">
           <label htmlFor="f-day">Date</label>
-          <input id="f-day" type="date" value={form.day} max={form.type === "worked" ? today : undefined} onChange={set("day")} />
+          <input id="f-day" type="date" value={form.day} max={addDays(today, 366)} onChange={set("day")} />
         </div>
       </div>
       <div className="field-row">
@@ -390,7 +396,7 @@ function Totals({ entries, people }: { entries: Entry[]; people: { id: string; n
   );
 }
 
-function EntryList({ entries, showName, onEdit, onDelete }: { entries: Entry[]; showName: boolean; onEdit: (e: Entry) => void; onDelete: (e: Entry) => void }) {
+function EntryList({ entries, today, showName, onEdit, onDelete }: { entries: Entry[]; today: string; showName: boolean; onEdit: (e: Entry) => void; onDelete: (e: Entry) => void }) {
   const weeks = useMemo(() => byWeek(entries), [entries]);
   return (
     <div className="stack-5">
@@ -406,6 +412,7 @@ function EntryList({ entries, showName, onEdit, onDelete }: { entries: Entry[]; 
                   <p>
                     <strong>{dayLabel(e.day)}</strong>
                     {showName && <> · {e.name}</>} <span className={`badge${e.type === "worked" ? "" : " is-warn"}`}>{TYPE_LABEL[e.type]}</span>
+                    {e.day > today && <> <span className="badge">Planned</span></>}
                   </p>
                   <p className="tnum">
                     {clockLabel(e.startMin)} – {e.endMin == null ? <em>clocked in</em> : clockLabel(e.endMin)}

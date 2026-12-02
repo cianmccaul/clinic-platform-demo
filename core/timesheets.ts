@@ -59,6 +59,13 @@ export function duration(mins: number): string {
   return `${h}h ${String(m).padStart(2, "0")}m`;
 }
 
+/** Minutes after midnight, Irish time, now (the server's clock-in and the top bar's running time). */
+export function nowIrishMinutes(now = new Date()): number {
+  const p = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Dublin", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(now);
+  const get = (t: string) => Number(p.find((x) => x.type === t)?.value ?? 0);
+  return get("hour") * 60 + get("minute");
+}
+
 /** 250 → "4.17" hours, for payroll spreadsheets. */
 export const decimalHours = (mins: number) => (mins / 60).toFixed(2);
 
@@ -89,14 +96,13 @@ const isDay = (d: string) => /^\d{4}-\d{2}-\d{2}$/.test(d) && !Number.isNaN(Date
 
 /**
  * Problems with an entry, in plain words; empty when it's fine. `today` is the
- * Irish date, so a worked shift can't be logged for a day that hasn't
- * happened (leave can be booked ahead).
+ * Irish date. Any type can be for a future day (up to a year ahead): staff are
+ * sometimes asked to put in planned work days before the monthly payroll.
  */
 export function entryProblems(e: EntryInput, today: string): string[] {
   const out: string[] = [];
   if (!isTimesheetType(e.type)) out.push("Choose a type.");
   if (!isDay(e.day)) out.push("Enter a date.");
-  else if (e.type === "worked" && e.day > today) out.push("Worked time can't be for a day that hasn't happened yet.");
   else if (e.day < "2020-01-01" || e.day > addDays(today, 366)) out.push("That date is too far away.");
   if (!Number.isInteger(e.startMin) || e.startMin < 0 || e.startMin > 1439) out.push("Enter a start time.");
   if (e.endMin != null) {
@@ -118,6 +124,12 @@ export function overlapping(e: Pick<Entry, "id" | "day" | "startMin" | "endMin">
 
 export function addDays(day: string, n: number): string {
   return new Date(Date.parse(`${day}T12:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
+}
+
+/** Last day of the month `day` is in (YYYY-MM-DD). */
+export function monthEnd(day: string): string {
+  const [y, m] = day.split("-").map(Number);
+  return new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10);
 }
 
 /** The Monday of `day`'s week. */

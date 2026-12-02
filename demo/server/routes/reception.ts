@@ -1,8 +1,9 @@
 /** Reception's routes: online bookings, appointments, patient search, pay links, the booking switch and the activity log. */
+import { noPaymentLabel } from "@/core/return-no-payment";
 import type { BookingRecord } from "@/lib/bookings";
 import { euro, formatDublin } from "@/core/policy";
 import { parseLookupQuery, suggestedKind } from "@/core/patient-lookup";
-import { BUSINESS, practitionerName, priceMinor, typeById } from "../clinic";
+import { BUSINESS, practitionerName, priceMinor, typeById, practitionerById } from "../clinic";
 import { type Appointment, type Db, audit, feeNetPaidMinor, netPaidMinor, paidMinor, paidOnline, refundedMinor } from "../db";
 import { cancelAppointment, getAppointment, liveAppointments } from "../diary";
 import { cancelBooking, factsFor, mail, moveBooking, rebookChoose, rebookRefund, recordForAppointment } from "../flows";
@@ -33,8 +34,9 @@ function bookingRow(db: Db, b: BookingRecord) {
     refundedMinor: refundedMinor(b),
     netPaidMinor: netPaidMinor(b),
     fullPriceMinor: full,
-    owedMinor: b.status === "booked" ? Math.max(0, full - feeNetPaidMinor(b)) : 0,
+    owedMinor: b.status === "booked" && !b.noPayment ? Math.max(0, full - feeNetPaidMinor(b)) : 0,
     hasSavedCard: !!card,
+    noPaymentLabel: b.noPayment ? noPaymentLabel(practitionerById(b.practitionerId)?.first_name) : null,
     voucher: null,
     payments: b.payments.map((p) => ({ kind: p.kind, amountMinor: p.amountMinor, refundedMinor: p.refundedMinor, destination: p.destination, ref: p.paymentIntentId, at: p.at })),
   };

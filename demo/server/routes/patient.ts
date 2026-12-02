@@ -1,4 +1,5 @@
 /** Patient-facing routes: booking, saved cards, manage a booking, rebook, waitlist. */
+import { bookFree, isFreeBooking, returnNoPaymentHint } from "../free-booking";
 import { addDays, CLINIC_PHONE, dublinDay, isOutsideCancelWindow } from "@/core/policy";
 import { isTherapistOnlyCategory } from "@/core/areas";
 import { isPhoneOnly } from "@/core/phone-only";
@@ -47,6 +48,8 @@ route("GET", "/api/practitioners", (db, now, req) => {
     .map((p) => ({
       id: p.id, firstName: p.first_name, lastName: p.last_name, title: p.title, description: p.description, profilePictureUrl: null,
       ...(staff && isPhoneOnly(p.id) ? { notOnline: true } : {}),
+      // Display only: checkout and phone booking decide again (core/return-no-payment.ts).
+      ...(returnNoPaymentHint(db, p.id, typeId) ? { returnNoPayment: true } : {}),
       nextAvailableISO: nextAvailable(db, p.id, typeId, now),
     }))
     .sort((a, b) => (a.nextAvailableISO ?? "￿").localeCompare(b.nextAvailableISO ?? "￿"));
@@ -80,10 +83,28 @@ route("POST", "/api/checkout", (db, now, req) => {
     verifiedPatientId = record.id;
     b.patient = { ...onFile.patient, phone: onFile.patient.phone ?? "", dateOfBirth: onFile.patient.dateOfBirth ?? record.date_of_birth ?? "" };
   }
+  // A return patient of a therapist with "Return patients book without paying" on: booked now, nothing to pay.
+  // Decided here from the therapist, the type and the New / Return answer; any "free" flag the page sends is ignored.
+  if (b.patient && isFreeBooking(db, { practitionerId: b.practitionerId, appointmentTypeId: b.appointmentTypeId, visit: b.visit, email: b.patient.email }, now)) {
+    if (!db.flags.onlineBooking) return fail(503, { error: "Online booking is paused just now. Please call us and we'll book you in.", code: "paused" });
+    const free = bookFree(db, now, b, { verifiedPatientId });
+    if ("error" in free) return fail(free.status, { error: free.error, code: free.code });
+    return ok({ booked: true, appointmentId: free.appointmentId, url: "/booking/confirmed?booked=1&nopay=1" });
+  }
   const r = startCheckout(db, now, b, { verifiedPatientId });
   if (r.booked) return ok({ booked: true, appointmentId: r.booked.appointmentId, url: "/booking/confirmed?booked=1&voucher=1" });
   if (!r.session) return fail(r.status ?? 400, { error: r.error, code: r.code });
   return ok({ url: `/demo-checkout?session=${encodeURIComponent(r.session.id)}` });
+});
+
+/**
+ * Still free for this email? Asked when the details step is done, so the review shows "Nothing to pay online" or the
+ * price (production: public, rate-limited). Says nothing but yes or no.
+ */
+route("POST", "/api/free-booking-check", (db, now, req) => {
+  const b = req.body ?? {};
+  if (typeof b.email !== "string" || !b.email.includes("@")) return fail(400, { error: "Invalid request." });
+  return ok({ free: isFreeBooking(db, { practitionerId: String(b.practitionerId), appointmentTypeId: String(b.appointmentTypeId), visit: b.visit, email: b.email }, now) });
 });
 
 route("GET", "/api/booking-status", (db, _now, req) => {
@@ -193,8 +214,10 @@ route("POST", "/api/manage/bookings", (db, now, req) => {
       paidMinor: rec ? netPaidMinor(rec) : 0,
       paidInFull: !!rec?.payments.some((p) => p.kind === "full"),
       fullPriceMinor: priceMinor(t.id),
-      freeCancellation: free,
-      canCancelOnline: free || paid,
+      freeCancellation: free || !!rec?.noPayment,
+      // Nothing was paid (a return patient): it can be cancelled online even inside 24 hours, with nothing to charge.
+      canCancelOnline: free || paid || !!rec?.noPayment,
+      ...(rec?.noPayment ? { noPayment: true } : {}),
       canReschedule: free,
     };
   });

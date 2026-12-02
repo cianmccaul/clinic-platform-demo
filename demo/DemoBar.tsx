@@ -15,6 +15,7 @@ import { usePathname } from "next/navigation";
 import { whenShort } from "@/core/format";
 import "./install";
 import { getDb, onDemoChange, resetDemo } from "./server";
+import type { OutboxEmail } from "./server/db";
 import { DemoHint } from "./DemoHints";
 import { DemoNotification } from "./DemoNotification";
 import { NAV, PORTFOLIO_URL, currentHref } from "./nav";
@@ -87,6 +88,16 @@ export function DemoBar() {
     return () => watch.disconnect();
   }, []);
   useEffect(() => setReady(true), []);
+  // A page "sent" an email (a rent statement, say): open the Inbox on it.
+  const [focusMail, setFocusMail] = useState<string | null>(null);
+  useEffect(() => {
+    const open = (e: Event) => {
+      setFocusMail(((e as CustomEvent).detail as string | null) ?? null);
+      setInbox(true);
+    };
+    window.addEventListener("demo-inbox", open);
+    return () => window.removeEventListener("demo-inbox", open);
+  }, []);
   const count = ready ? getDb().outbox.length : 0;
   const closeMenu = () => {
     setMenu(false);
@@ -160,7 +171,7 @@ export function DemoBar() {
       )}
       {inbox && (
         <Drawer side="right" title="Demo inbox" lede="Every email and text the clinic sent during this demo, newest first." onClose={() => setInbox(false)}>
-          <Inbox onNavigate={() => setInbox(false)} />
+          <Inbox onNavigate={() => setInbox(false)} focus={focusMail} />
         </Drawer>
       )}
     </>
@@ -226,21 +237,49 @@ function Drawer({ side, title, lede, onClose, children }: { side: "left" | "righ
   );
 }
 
-function Inbox({ onNavigate }: { onNavigate: () => void }) {
+function Inbox({ onNavigate, focus }: { onNavigate: () => void; focus?: string | null }) {
   const mails = getDb().outbox;
+  const focused = useRef<HTMLLIElement>(null);
+  useEffect(() => focused.current?.scrollIntoView({ block: "nearest" }), [focus]);
   if (mails.length === 0) return <p className="secondary demo-inbox-empty">Nothing yet. Book an appointment, or ask for a code on Manage a booking.</p>;
   return (
     <ul className="demo-inbox-list">
       {mails.map((m) => (
-        <li key={m.id}>
+        <li key={m.id} ref={m.id === focus ? focused : undefined} className={m.id === focus ? "is-new" : undefined}>
           <p className="demo-inbox-meta">
             <span className={`demo-inbox-kind${m.channel === "sms" ? " is-text" : ""}`}>{m.channel === "sms" ? "Text" : "Email"}</span> to {m.to}, {whenShort(m.at)}
           </p>
           {m.channel !== "sms" && <p className="demo-inbox-subject">{m.subject}</p>}
           <MailBody text={m.text} onNavigate={onNavigate} />
+          {m.attachment && <Attachment a={m.attachment} />}
         </li>
       ))}
     </ul>
+  );
+}
+
+/** An attached rent statement: the PDF exactly as it was frozen when it was sent (or the draft, for a test copy). */
+function Attachment({ a }: { a: NonNullable<OutboxEmail["attachment"]> }) {
+  const [busy, setBusy] = useState(false);
+  const open = async () => {
+    if (!a.rent) return;
+    setBusy(true);
+    try {
+      const { sentRecord, findRow } = await import("./server/rent");
+      const { downloadStatement } = await import("@/components/dashboard/RentRules");
+      const view = sentRecord(getDb(), a.rent.month, a.rent.key)?.view ?? findRow(getDb(), a.rent.month, a.rent.key, Date.now()).view;
+      await downloadStatement(view, a.filename);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <p className="demo-inbox-attachment">
+      <span aria-hidden="true">📎</span>{" "}
+      <button type="button" onClick={open} disabled={busy}>
+        {busy ? "Drawing the PDF…" : a.filename}
+      </button>
+    </p>
   );
 }
 

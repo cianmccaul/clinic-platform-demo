@@ -13,52 +13,93 @@ import { PERMISSIONS, can, type Permission, type Role } from "../core/roles.ts";
 const root = join(import.meta.dirname, "..");
 const perms = (role: Role, off: Permission[] = []) => PERMISSIONS.filter((p) => can(role, p) && !off.includes(p));
 
-const RECEPTION_DESK = [
+// The menu clean-up, 27 Nov 2026: Not invoiced yet under Today with its count, Rent statements under Payments, Numbers
+// (Clinic KPIs · Therapist stats · Weekly numbers · Weekly numbers by therapist), Therapist shifts and Timesheets their own
+// items, Team hidden, the Clinic group (Stock shop) and What's new under your name. Invoices shows because the demo's Hub
+// invoices are on.
+const TODAY = [
   "Today › Book a patient in",
   "Today › Appointments › Appointments",
   "Today › Appointments › Machine clashes",
   "Today › Online bookings",
   "Today › Waitlist",
   "Today › Call messages",
-  "Payments › Payment for a past appointment",
-  "Payments › Invoices › Invoices",
-  "Payments › Invoices › Not invoiced yet",
-  "Payments › Gift vouchers",
+  "Today › Not invoiced yet",
 ];
+const RECEPTION_DESK = [...TODAY, "Payments › Payment for a past appointment", "Payments › Invoices", "Payments › Gift vouchers"];
 const OWNER = [
   "Overview",
   ...RECEPTION_DESK,
-  "Performance › Clinic KPIs",
-  "Performance › Therapist stats",
+  "Payments › Rent statements",
+  "Performance › Numbers › Clinic KPIs",
+  "Performance › Numbers › Therapist stats",
   "Performance › Marketing",
   "Team › Tasks",
-  "Team › Team",
-  "Team › Rota › Therapist shifts",
-  "Team › Rota › Timesheets",
+  "Team › Therapist shifts",
+  "Team › Timesheets",
   "Team › People & access",
   "Menu › Your sign-in",
   "Menu › Guides",
+  "Menu › What's new",
   "Menu › Emails",
 ];
+const ALL_FEATURES = ["stock-shop", "weekly-numbers", "weekly-numbers-therapists"];
 
 test("therapist: their own pages only; Timesheets only when theirs are switched on", () => {
   const base = ["Home", "Today › Book a patient in", "Payments › Payment for a past appointment", "Menu › Your sign-in", "Menu › Guides"];
   assert.deepEqual(navLabels({ permissions: perms("therapist"), timesheets: false }), base);
-  assert.deepEqual(navLabels({ permissions: perms("therapist"), timesheets: true }), [...base.slice(0, 3), "Team › Rota", ...base.slice(3)]);
+  assert.deepEqual(navLabels({ permissions: perms("therapist"), timesheets: true }), [...base.slice(0, 3), "Team › Timesheets", ...base.slice(3)]);
 });
 
 test("reception / admin: the front desk; no KPIs, stats, marketing, team or everyone's timesheets", () => {
   const menu = ["Menu › Your sign-in", "Menu › Guides", "Menu › Emails"];
-  assert.deepEqual(navLabels({ permissions: perms("admin"), timesheets: false }), ["Front desk", ...RECEPTION_DESK, "Team › Tasks", "Team › Rota", ...menu]);
-  assert.deepEqual(navLabels({ permissions: perms("admin"), timesheets: true }), ["Front desk", ...RECEPTION_DESK, "Team › Tasks", "Team › Rota › Therapist shifts", "Team › Rota › Timesheets", ...menu]);
-  assert.deepEqual(navLabels({ permissions: perms("admin", ["tasks:use"]), timesheets: false }), ["Front desk", ...RECEPTION_DESK, "Team › Rota", ...menu], "Tasks switched off for reception");
+  const v = (off: Permission[], timesheets: boolean) => navLabels({ permissions: perms("admin", off), timesheets, hubInvoices: true });
+  assert.deepEqual(v([], false), ["Front desk", ...RECEPTION_DESK, "Team › Tasks", "Team › Therapist shifts", ...menu]);
+  assert.deepEqual(v([], true), ["Front desk", ...RECEPTION_DESK, "Team › Tasks", "Team › Therapist shifts", "Team › Timesheets", ...menu]);
+  assert.deepEqual(v(["tasks:use"], false), ["Front desk", ...RECEPTION_DESK, "Team › Therapist shifts", ...menu], "Tasks switched off for reception");
 });
 
 test("owner and super admin: everything, Overview first", () => {
   for (const role of ["owner", "superadmin"] as const) {
-    assert.deepEqual(navLabels({ permissions: perms(role), timesheets: false }), OWNER, role);
-    assert.deepEqual(navLabels({ permissions: perms(role), timesheets: true }), OWNER, role);
+    assert.deepEqual(navLabels({ permissions: perms(role), timesheets: false, hubInvoices: true }), OWNER, role);
+    assert.deepEqual(navLabels({ permissions: perms(role), timesheets: true, hubInvoices: true }), OWNER, role);
   }
+});
+
+test("Invoices shows only once Hub invoices are on, under Payments, for everyone with bookings:view", () => {
+  assert.ok(!navLabels({ permissions: perms("owner"), timesheets: false }).includes("Payments › Invoices"));
+  const on = (role: Role) => navLabels({ permissions: perms(role), timesheets: false, hubInvoices: true });
+  assert.ok(on("admin").includes("Payments › Invoices"));
+  assert.ok(!on("therapist").includes("Payments › Invoices"));
+});
+
+test("Team (/people) is off the sidebar but its page keeps its name and permission", () => {
+  assert.ok(!navLabels({ permissions: perms("owner"), timesheets: true, hubInvoices: true }).some((l) => l.endsWith("› Team")));
+  assert.equal(currentPlace("/dashboard/people")?.link.label, "Team");
+});
+
+test("with every feature visible: Numbers gets the Weekly numbers tabs and the Clinic group holds the Stock shop", () => {
+  const owner = navLabels({ permissions: perms("owner"), timesheets: true, hubInvoices: true, features: ALL_FEATURES });
+  assert.deepEqual(owner.filter((l) => l.startsWith("Performance › Numbers")), [
+    "Performance › Numbers › Clinic KPIs",
+    "Performance › Numbers › Therapist stats",
+    "Performance › Numbers › Weekly numbers",
+    "Performance › Numbers › Weekly numbers by therapist",
+  ]);
+  assert.deepEqual(owner.filter((l) => l.startsWith("Clinic")), ["Clinic › Stock shop › Shop", "Clinic › Stock shop › Due soon", "Clinic › Stock shop › Count", "Clinic › Stock shop › Basket"]);
+  // Stock shop On: each role sees its own tabs (stock:flag / receive / manage). Shelf labels stays out of the sidebar.
+  const desk = navLabels({ permissions: perms("admin"), timesheets: true, features: ["stock-shop"] }).filter((l) => l.startsWith("Clinic"));
+  assert.deepEqual(desk, ["Clinic › Stock shop › Shop", "Clinic › Stock shop › Due soon", "Clinic › Stock shop › Count"]);
+  const ther = navLabels({ permissions: perms("therapist"), timesheets: true, features: ["stock-shop"] }).filter((l) => l.startsWith("Clinic"));
+  assert.deepEqual(ther, ["Clinic › Stock shop › Shop", "Clinic › Stock shop › Due soon"]);
+});
+
+test("a feature's link shows only to people it's visible to (core/features.ts)", async () => {
+  const { linkShown } = await import("../core/nav.ts");
+  const link = { href: "/dashboard/x", label: "X", need: "bookings:view" as const, feature: "call-list" as const };
+  assert.equal(linkShown({ permissions: perms("admin"), timesheets: false })(link), false);
+  assert.equal(linkShown({ permissions: perms("admin"), timesheets: false, features: ["win-backs"] })(link), false);
+  assert.equal(linkShown({ permissions: perms("admin"), timesheets: false, features: ["call-list"] })(link), true);
 });
 
 test("a group with no links left is hidden, and so is an item with no tabs left", () => {
@@ -88,7 +129,7 @@ test("the top bar names the page from its sidebar link, on either address", () =
 
 const ROLES = ["therapist", "admin", "owner", "superadmin"] as const;
 const everyHref = (role: Role) => {
-  const { home, groups, menu } = navFor({ permissions: perms(role), timesheets: true });
+  const { home, groups, menu } = navFor({ permissions: perms(role), timesheets: true, hubInvoices: true, features: ALL_FEATURES });
   return [home.href, ...[...groups.flatMap((g) => g.items), ...menu].flatMap((it) => it.links.map((l) => l.href))];
 };
 
@@ -109,7 +150,7 @@ test("on the dashboard's own address every sidebar link is the short /x form (no
 test("the active sidebar item and tab show on either address, tab pages included", () => {
   for (const role of ROLES) {
     const items = (() => {
-      const { groups, menu } = navFor({ permissions: perms(role), timesheets: true });
+      const { groups, menu } = navFor({ permissions: perms(role), timesheets: true, hubInvoices: true, features: ALL_FEATURES });
       return [...groups.flatMap((g) => g.items), ...menu];
     })();
     for (const item of items)
@@ -121,9 +162,9 @@ test("the active sidebar item and tab show on either address, tab pages included
           assert.deepEqual(tabs, [link.label], `${role}: ${path} tab`);
         }
   }
-  const owner = navFor({ permissions: perms("owner"), timesheets: true });
+  const owner = navFor({ permissions: perms("owner"), timesheets: true, hubInvoices: true, features: ALL_FEATURES });
   const find = (label: string) => [...owner.groups.flatMap((g) => g.items), ...owner.menu].find((i) => i.label === label)!;
-  for (const [path, label] of [["/machine-clashes", "Appointments"], ["/dashboard/uninvoiced", "Invoices"], ["/timesheets", "Rota"], ["/help/start-here", "Guides"]] as const)
+  for (const [path, label] of [["/machine-clashes", "Appointments"], ["/dashboard/uninvoiced", "Not invoiced yet"], ["/timesheets", "Timesheets"], ["/therapists", "Numbers"], ["/weekly/therapists", "Numbers"], ["/stock/basket", "Stock shop"], ["/help/start-here", "Guides"]] as const)
     assert.ok(isCurrentItem(path, find(label)), `${path} is under ${label}`);
   for (const home of ["/", "/dashboard"]) assert.ok(![...owner.groups.flatMap((g) => g.items), ...owner.menu].some((i) => isCurrentItem(home, i)), `${home}: only Home`);
 });

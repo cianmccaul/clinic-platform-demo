@@ -13,6 +13,8 @@ export type Practitioner = {
   nextAvailableISO: string | null;
   /** Staff only: hidden from online booking (patients can't book them on the website). */
   notOnline?: boolean;
+  /** Their "Return patients book without paying" switch is on and this is a Return type (display only; the server decides). */
+  returnNoPayment?: boolean;
 };
 
 export type AppointmentType = {

@@ -8,7 +8,7 @@ export function roleOpens(role: DemoRole, pathname: string): boolean {
   if (pathname === "/dashboard") return true;
   const me = demoMe(role);
   const place = currentPlace(pathname);
-  return !!place && linkShown({ permissions: me.permissions, timesheets: me.timesheets })(place.link);
+  return !!place && linkShown(me)(place.link);
 }
 
 /** Where switching to `role` lands: this page if their role opens it, otherwise their home page. Pure, tested. */

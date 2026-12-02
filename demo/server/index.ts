@@ -8,14 +8,7 @@ import type { Db } from "./db";
 import { tick } from "./flows";
 import { dispatch } from "./router";
 import { seedDb } from "./seed";
-import "./routes/patient";
-import "./routes/staff";
-import "./routes/reception";
-import "./routes/money";
-import "./routes/waitlist";
-import "./routes/readonly";
-import "./routes/vouchers";
-import "./routes/messages";
+import "./routes";
 
 const KEY = "northbank-demo:v6";
 let db: Db | null = null;

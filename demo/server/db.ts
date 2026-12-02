@@ -9,6 +9,10 @@
 import type { BookingRecord } from "@/lib/bookings";
 import type { WaitlistEntry as CoreWaitlistEntry } from "@/core/waitlist";
 import type { EventKind, VoucherSource, VoucherStatus } from "@/core/vouchers";
+import type { TsEntry } from "./routes/timesheets";
+import type { RentStore } from "./rent";
+import type { StockStore } from "./stock";
+import type { WeeklyStore } from "./weekly";
 
 export type Patient = {
   id: string;
@@ -169,7 +173,16 @@ export type Invoice = {
 };
 
 /** Everything the clinic "sent": emails, and texts (channel "sms") now that texts are switched on in the demo. */
-export type OutboxEmail = { id: string; to: string; subject: string; text: string; at: string; channel?: "sms" };
+export type OutboxEmail = {
+  id: string;
+  to: string;
+  subject: string;
+  text: string;
+  at: string;
+  channel?: "sms";
+  /** A file sent with it: a rent statement, drawn as a PDF when it's opened in the Inbox (production attaches the bytes). */
+  attachment?: { filename: string; rent?: { month: string; key: string } };
+};
 
 /** A gift voucher and its ledger (production: Postgres, lib/vouchers.ts). The balance is the sum of its lines. */
 export type VoucherEvent = { id: string; at: string; kind: EventKind; amountMinor: number; practitionerId?: string | null; treatmentDay?: string | null; byStaff?: string | null; note?: string; undoOf?: string | null; appointmentId?: string };
@@ -241,6 +254,17 @@ export type Db = {
   messages: CallMessage[];
   audit: AuditEvent[];
   flags: { onlineBooking: boolean; reason?: string };
+  // Added with the December update; each is made on first use, so a clinic saved earlier today keeps working.
+  timesheets?: TsEntry[];
+  /** "Return patients book without paying", per therapist (core/return-no-payment.ts). */
+  paymentRules?: Record<string, boolean>;
+  /** Free bookings per email and therapist, for the cap (appointment ids). */
+  freeBookings?: Record<string, string[]>;
+  rent?: RentStore;
+  stock?: StockStore;
+  weekly?: WeeklyStore;
+  /** "New for you" on the Overview: what each person dismissed. */
+  dismissedFeatures?: Record<string, string[]>;
 };
 
 export function emptyDb(day: string): Db {

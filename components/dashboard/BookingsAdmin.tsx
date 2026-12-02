@@ -34,6 +34,8 @@ type Row = {
   fullPriceMinor: number | null;
   owedMinor: number;
   hasSavedCard: boolean;
+  /** Booked with no payment (return patient, core/return-no-payment.ts): never owed, never refunded. */
+  noPaymentLabel?: string | null;
   voucher?: { code: string; amountMinor: number; returnedMinor: number; marked: boolean } | null;
   payments: { kind: string; amountMinor: number; refundedMinor: number; destination: string; ref: string; at: string }[];
 };
@@ -426,12 +428,13 @@ export default function BookingsAdmin({ mode }: { mode: "session" | "key" }) {
                 {!r.voucher.marked ? " (not marked used yet)" : ""}
               </span>
             )}
-            {r.status === "booked" && r.fullPriceMinor != null && (
+            {r.noPaymentLabel && <span className="badge is-good">{r.noPaymentLabel}</span>}
+            {r.status === "booked" && r.fullPriceMinor != null && !r.noPaymentLabel && (
               <span className={`badge${r.owedMinor ? " is-warn" : " is-good"}`}>
                 {r.owedMinor ? `Balance due ${euro(r.owedMinor)} of ${euro(r.fullPriceMinor)}` : "Fully paid"}
               </span>
             )}
-            {!r.hasSavedCard && <span className="badge is-warn">No saved card</span>}
+            {!r.hasSavedCard && !r.noPaymentLabel && <span className="badge is-warn">No saved card</span>}
           </div>
 
           <div className="row-actions">
@@ -455,7 +458,16 @@ export default function BookingsAdmin({ mode }: { mode: "session" | "key" }) {
                 </button>
               </>
             )}
-            {r.status === "booked" && !started(r) && (
+            {r.status === "booked" && !started(r) && r.noPaymentLabel && (
+              <button
+                className="btn btn-secondary"
+                disabled={!!busy}
+                onClick={() => act(r, "cancel_keep", `Cancel ${r.patientName}'s appointment? Nothing was paid, so nothing is refunded or charged.`)}
+              >
+                Cancel booking
+              </button>
+            )}
+            {r.status === "booked" && !started(r) && !r.noPaymentLabel && (
               <>
                 <button
                   className="btn btn-secondary"

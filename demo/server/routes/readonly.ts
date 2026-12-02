@@ -149,29 +149,6 @@ route("GET", "/api/staff/team", () =>
 );
 route("GET", "/api/staff/practitioners", () => ok({ practitioners: PRACTITIONERS.map((p) => ({ id: p.id, name: practitionerName(p.id) })) }));
 
-route("GET", "/api/staff/timesheets", (_db, now, req) => {
-  const today = todayOf(now);
-  // Everyone's timesheets are for owners (timesheets:all); everyone else sees their own.
-  const role = currentRole();
-  const meP = PERSONAS[role];
-  const seeAll = can(role, "timesheets:all");
-  const people = seeAll ? [PERSONAS.owner, PERSONAS.admin, PERSONAS.therapist].map((p) => ({ id: p.id, name: p.name })) : [{ id: meP.id, name: meP.name }];
-  const asked = req.url.searchParams.get("person") ?? meP.id;
-  const person = seeAll ? asked : meP.id;
-  const from = req.url.searchParams.get("from") ?? mondayOf(addDays(today, -7));
-  const to = req.url.searchParams.get("to") ?? today;
-  const entries = [];
-  for (let d = from, i = 0; d <= to; d = addDays(d, 1), i++) {
-    const wd = new Date(`${d}T12:00:00Z`).getUTCDay();
-    if (wd === 0 || wd === 6 || d >= today) continue;
-    for (const p of people) {
-      if (person !== "all" && person !== p.id) continue;
-      entries.push({ id: `ts${p.id}${d}`, userId: p.id, name: p.name, type: i === 3 && p.id === "staff_joan" ? "annual_leave" : "worked", day: d, startMin: 8 * 60 + 30 + (i % 3) * 10, endMin: 17 * 60 + (i % 2) * 15, breakMin: 30, notes: "", updatedAt: new Date(now).toISOString(), updatedByName: null });
-    }
-  }
-  return ok({ me: { id: meP.id, name: meP.name, enabled: meP.timesheets, seeAll }, people, person, from, to, today, entries, open: null });
-});
-
 // ---- Help guides: the demo's own guides, from the real catalogue code
 
 route("GET", "/api/staff/guides", () => {

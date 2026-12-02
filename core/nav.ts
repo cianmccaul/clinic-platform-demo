@@ -6,14 +6,21 @@
  * Pure, unit-tested in tests/nav.test.ts.
  */
 import { allowedOnWeakSession, type Permission } from "./roles.ts";
+import type { FeatureKey } from "./features.ts";
 
-export type Badge = "clashes" | "messages";
+export type Badge = "clashes" | "messages" | "uninvoiced";
 export type NavLink = {
   href: string;
   label: string;
   need: Permission;
   /** Timesheets: only for people whose own timesheets are switched on, or who see everyone's. */
   timesheets?: true;
+  /** Hub invoices: only once they're switched on. Owners reach the page from Not invoiced yet until then. (On in the demo.) */
+  hubInvoices?: true;
+  /** A new feature's page: only for people it's visible to (core/features.ts featureVisible). */
+  feature?: FeatureKey;
+  /** Kept so the page's top bar still names it, but not in the sidebar (a page with nothing real on it yet). */
+  hidden?: true;
   badge?: Badge;
 };
 /** One sidebar item. Pages that belong together share one item and show as tabs. */
@@ -22,6 +29,7 @@ export type NavGroup = { group?: string; items: NavItem[]; menu?: true };
 
 const one = (icon: string, link: NavLink): NavItem => ({ label: link.label, icon, badge: link.badge, links: [link] });
 
+// Positions and labels changed 27 Nov 2026 (the menu clean-up); every permission and URL is as before.
 export const NAV: NavGroup[] = [
   {
     group: "Today",
@@ -39,28 +47,31 @@ export const NAV: NavGroup[] = [
       one("globe", { href: "/dashboard/bookings", label: "Online bookings", need: "bookings:view" }),
       one("hourglass", { href: "/dashboard/waitlist", label: "Waitlist", need: "bookings:view" }),
       one("message", { href: "/dashboard/messages", label: "Call messages", need: "messages:use", badge: "messages" }),
+      one("file", { href: "/dashboard/uninvoiced", label: "Not invoiced yet", need: "bookings:view", badge: "uninvoiced" }),
     ],
   },
   {
     group: "Payments",
     items: [
       one("card", { href: "/dashboard/take-payment", label: "Payment for a past appointment", need: "phone-booking:own" }),
-      {
-        label: "Invoices",
-        icon: "receipt",
-        links: [
-          { href: "/dashboard/invoices", label: "Invoices", need: "bookings:view" },
-          { href: "/dashboard/uninvoiced", label: "Not invoiced yet", need: "bookings:view" },
-        ],
-      },
+      one("receipt", { href: "/dashboard/invoices", label: "Invoices", need: "bookings:view", hubInvoices: true }),
       one("gift", { href: "/dashboard/vouchers", label: "Gift vouchers", need: "vouchers:use" }),
+      one("receipt", { href: "/dashboard/rent", label: "Rent statements", need: "kpis:view" }),
     ],
   },
   {
     group: "Performance",
     items: [
-      one("chart", { href: "/dashboard/kpis", label: "Clinic KPIs", need: "kpis:view" }),
-      one("activity", { href: "/dashboard/therapists", label: "Therapist stats", need: "kpis:view" }),
+      {
+        label: "Numbers",
+        icon: "chart",
+        links: [
+          { href: "/dashboard/kpis", label: "Clinic KPIs", need: "kpis:view" },
+          { href: "/dashboard/therapists", label: "Therapist stats", need: "kpis:view" },
+          { href: "/dashboard/weekly", label: "Weekly numbers", need: "kpis:view", feature: "weekly-numbers" },
+          { href: "/dashboard/weekly/therapists", label: "Weekly numbers by therapist", need: "kpis:view", feature: "weekly-numbers-therapists" },
+        ],
+      },
       one("megaphone", { href: "/dashboard/marketing", label: "Marketing", need: "kpis:view" }),
     ],
   },
@@ -68,16 +79,28 @@ export const NAV: NavGroup[] = [
     group: "Team",
     items: [
       one("check", { href: "/dashboard/tasks", label: "Tasks", need: "tasks:use" }),
-      one("users", { href: "/dashboard/people", label: "Team", need: "staff:manage" }),
+      // Off the sidebar until it has real content; the page stays.
+      one("users", { href: "/dashboard/people", label: "Team", need: "staff:manage", hidden: true }),
+      one("calendar", { href: "/dashboard/shifts", label: "Therapist shifts", need: "shifts:manage" }),
+      one("clock", { href: "/dashboard/timesheets", label: "Timesheets", need: "guides:therapist", timesheets: true }),
+      one("shield", { href: "/dashboard/team", label: "People & access", need: "staff:manage" }),
+    ],
+  },
+  // The stock shop (core/features.ts stock-shop, 1 Dec 2026). Phones get a bottom tab bar instead of the tabs.
+  {
+    group: "Clinic",
+    items: [
       {
-        label: "Rota",
-        icon: "clock",
+        label: "Stock shop",
+        icon: "box",
         links: [
-          { href: "/dashboard/shifts", label: "Therapist shifts", need: "shifts:manage" },
-          { href: "/dashboard/timesheets", label: "Timesheets", need: "guides:therapist", timesheets: true },
+          { href: "/dashboard/stock", label: "Shop", need: "stock:flag", feature: "stock-shop" },
+          { href: "/dashboard/stock/due", label: "Due soon", need: "stock:flag", feature: "stock-shop" },
+          { href: "/dashboard/stock/count", label: "Count", need: "stock:receive", feature: "stock-shop" },
+          { href: "/dashboard/stock/basket", label: "Basket", need: "stock:manage", feature: "stock-shop" },
+          { href: "/dashboard/stock/labels", label: "Shelf labels", need: "stock:manage", feature: "stock-shop", hidden: true },
         ],
       },
-      one("shield", { href: "/dashboard/team", label: "People & access", need: "staff:manage" }),
     ],
   },
   // In the menu under your name at the bottom of the sidebar, not the list.
@@ -87,6 +110,7 @@ export const NAV: NavGroup[] = [
     items: [
       one("key", { href: "/dashboard/account", label: "Your sign-in", need: "guides:therapist" }),
       one("book", { href: "/dashboard/help", label: "Guides", need: "guides:therapist" }),
+      one("spark", { href: "/dashboard/whats-new", label: "What's new", need: "features:preview" }),
       one("mail", { href: "/dashboard/emails", label: "Emails", need: "emails:edit" }),
     ],
   },
@@ -98,6 +122,10 @@ export type Viewer = {
   timesheets: boolean;
   /** An emailed code on a device not yet approved (lib/staff-me.ts): only the links such a session may open. */
   limited?: boolean;
+  /** Hub invoices are switched on (always, in the demo). */
+  hubInvoices?: boolean;
+  /** The new features this person may see (core/features.ts featureVisible). */
+  features?: readonly string[];
 };
 
 /** The home page's name: the owners' Overview, reception's Front desk, or a therapist's Home. */
@@ -106,7 +134,12 @@ export function homeLabel(v: Viewer): string {
 }
 
 export const linkShown = (v: Viewer) => (l: NavLink) =>
-  v.permissions.includes(l.need) && (!v.limited || allowedOnWeakSession(l.need)) && (!l.timesheets || v.timesheets || (!v.limited && v.permissions.includes("timesheets:all")));
+  !l.hidden &&
+  v.permissions.includes(l.need) &&
+  (!v.limited || allowedOnWeakSession(l.need)) &&
+  (!l.timesheets || v.timesheets || (!v.limited && v.permissions.includes("timesheets:all"))) &&
+  (!l.hubInvoices || !!v.hubInvoices) &&
+  (!l.feature || !!v.features?.includes(l.feature));
 
 /** The sidebar this person sees: only links they may open, items with none left dropped, then empty groups. */
 export function navFor(v: Viewer): { home: { href: string; label: string; icon: string }; groups: NavGroup[]; menu: NavItem[] } {

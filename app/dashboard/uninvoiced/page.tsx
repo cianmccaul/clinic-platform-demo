@@ -14,7 +14,7 @@ import { euro, formatDublin } from "@/core/policy";
 export default function UninvoicedPage() {
   return (
     <StaffGate permission="bookings:view" title="Not invoiced yet">
-      {() => <Uninvoiced />}
+      {(me) => <Uninvoiced owner={me.permissions.includes("features:preview")} />}
     </StaffGate>
   );
 }
@@ -33,7 +33,7 @@ type Row = {
 };
 type Data = { from: string; to: string; today: string; unchecked: number; bookings: Row[]; hubInvoicesFrom?: string | null };
 
-function Uninvoiced() {
+function Uninvoiced({ owner }: { owner: boolean }) {
   const [data, setData] = useState<Data | null>(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
@@ -69,6 +69,12 @@ function Uninvoiced() {
               Payments from {formatDay(data.hubInvoicesFrom)} get a Hub invoice automatically (see <DashLink href="/dashboard/invoices">Invoices</DashLink>). This list only shows money from older payments that still needs a Cliniko invoice.
             </p>
           </Notice>
+        )}
+        {/* Invoices is off the sidebar until Hub invoices are switched on; owners reach it from here. */}
+        {data && !data.hubInvoicesFrom && owner && (
+          <p className="secondary">
+            Hub invoices aren&apos;t switched on yet. <DashLink href="/dashboard/invoices">About Hub invoices</DashLink>
+          </p>
         )}
         <Notice title="For each booking">
           <ol>
