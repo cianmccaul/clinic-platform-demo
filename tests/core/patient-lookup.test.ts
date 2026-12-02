@@ -85,7 +85,7 @@ const RECORD = {
 };
 
 test("REQ-LOOKUP-005 results show only who they are and their last and next appointment", () => {
-  const names = { practitioners: new Map([["101", "Rhona Synnott"]]), types: new Map([["7", "Physiotherapy - Return Patients"]]) };
+  const names = { practitioners: new Map([["101", "Lucy Chen"]]), types: new Map([["7", "Physiotherapy - Return Patients"]]) };
   const last = visitSummary(
     { starts_at: "2026-10-03T09:00:00Z", practitioner: { links: { self: "https://api.x/v1/practitioners/101" } }, appointment_type: { links: { self: "https://api.x/v1/appointment_types/7" } }, notes: "clinical" },
     names
@@ -95,7 +95,7 @@ test("REQ-LOOKUP-005 results show only who they are and their last and next appo
     id: "5501",
     name: "Niamh Gallagher",
     dateOfBirth: "1958-04-02",
-    last: { startsAtISO: "2026-10-03T09:00:00Z", practitionerId: "101", practitionerName: "Rhona Synnott", appointmentTypeId: "7", appointmentTypeName: "Physiotherapy - Return Patients" },
+    last: { startsAtISO: "2026-10-03T09:00:00Z", practitionerId: "101", practitionerName: "Lucy Chen", appointmentTypeId: "7", appointmentTypeName: "Physiotherapy - Return Patients" },
     next: null,
   });
   assert.ok(!JSON.stringify(r).match(/knee|Seafield|alerts|clinical|Murphy/), "no notes, address or clinical details");
