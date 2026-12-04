@@ -84,10 +84,13 @@ const HTML: Record<string, string> = {
   ),
 };
 
-/** A made-up supplier picture's address → the drawing the demo shows for it (public/stock). */
+/**
+ * A made-up supplier picture's address → the picture the demo shows for it (public/stock: a render drawn for the demo,
+ * never a supplier's photo; CREDITS.md).
+ */
 export const pictureFor = (imageUrl: string | null | undefined) => {
-  const m = imageUrl?.match(/\/([a-z-]+)\.svg$/);
-  return m ? `/stock/${m[1]}.svg` : null;
+  const m = imageUrl?.match(/\/([a-z-]+)\.(?:svg|webp|jpe?g|png)$/);
+  return m ? `/stock/${m[1]}.webp` : null;
 };
 
 export type ImportResult = { draft: Draft; supplier: { name: string; hostname: string } | null; preview: string | null; tried: string[]; simulated: true };

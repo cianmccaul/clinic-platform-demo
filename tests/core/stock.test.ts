@@ -75,7 +75,7 @@ test("REQ-STOCK-110 a Shopify shop's .json: name with the variant, price, pictur
   assert.equal(d.source, "shopify-json");
   assert.equal(d.name, "Reusable Hot & Cold Gel Pack (Small, pack of 10)");
   assert.deepEqual([d.priceCents, d.variantId, d.packUnits, d.packFound, d.vatBasis], [2450, "7101", 10, true, "inc"]);
-  assert.equal(r.preview, "/stock/hotpack.svg");
+  assert.equal(r.preview, "/stock/hotpack.webp");
   assert.equal(draftOf(SAMPLE_LINKS[0].replace("7101", "7102")).priceCents, 2990, "?variant= picks that variant");
 });
 

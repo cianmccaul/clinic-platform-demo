@@ -9,6 +9,9 @@ import { CHIPS, ago, stockRole, type ChipKey, type LeftHint, type StockRole } fr
 import type { Permission } from "@/core/roles";
 import type { ItemView, Supplier } from "@/demo/server/stock";
 
+/** Demo: where the stock pictures come from (they are drawn for the demo, never a supplier's photos). */
+export const PHOTO_CREDITS_URL = "https://github.com/cianmccaul/clinic-platform-demo/blob/main/CREDITS.md#stock-shop-pictures";
+
 /** The stock shop's shared pieces (docs/stock-shop-report.md §2): page frame, phone tab bar, chips, photo, undo toast. */
 
 export type { ItemView };
@@ -77,14 +80,14 @@ const SHAPES: Record<string, ReactNode> = {
   "circle-check": (
     <>
       <circle cx="8" cy="8" r="7" fill="currentColor" />
-      <path d="M4.8 8.2l2 2 4.4-4.6" stroke="#fff" strokeWidth="1.8" fill="none" />
+      <path d="M4.8 8.2l2 2 4.4-4.6" style={{ stroke: "var(--stock-surface)" }} strokeWidth="1.8" fill="none" />
     </>
   ),
   triangle: <path d="M8 1.8L15 14H1z" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" />,
   diamond: (
     <>
       <path d="M8 .8L15.2 8 8 15.2.8 8z" fill="currentColor" />
-      <path d="M8 4.5v4.2M8 10.8v.6" stroke="#fff" strokeWidth="1.8" />
+      <path d="M8 4.5v4.2M8 10.8v.6" style={{ stroke: "var(--stock-surface)" }} strokeWidth="1.8" />
     </>
   ),
   "dashed-circle": <circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeDasharray="2.6 2" />,

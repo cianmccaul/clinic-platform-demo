@@ -8,6 +8,7 @@ import { CLINIC_EMAIL, CLINIC_PHONE, CLINIC_TEL, PRIVACY_URL } from "@/core/poli
 import { CLINIC_ADDRESS } from "@/core/format";
 import { appUrl, helpUrl } from "@/core/site-urls";
 import { voucherSalesOn } from "@/core/vouchers";
+import { THEME_SCRIPT, ThemeSync } from "@/components/ThemeSwitch";
 
 export const metadata = {
   title: "Book an appointment · Northbank",
@@ -15,15 +16,23 @@ export const metadata = {
 };
 
 export const viewport = {
-  themeColor: "#F2F7F5",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#F7F5F1" },
+    { media: "(prefers-color-scheme: dark)", color: "#0D1625" },
+  ],
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   // Absolute, so the footer works on the dashboard and help addresses too.
   const book = appUrl(process.env);
   return (
-    <html lang="en-IE">
+    // data-theme is set before paint by THEME_SCRIPT (Light, Dark or Auto: components/ThemeSwitch.tsx), so the server's HTML can't match it.
+    <html lang="en-IE" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+      </head>
       <body>
+        <ThemeSync />
         <DemoBar />
         {children}
         <footer className="site-footer">
@@ -31,7 +40,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             <div className="footer-top">
               <div className="footer-brand">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src="/northbank-wordmark.svg" alt="Northbank" width={89} height={32} />
+                <img className="logo-on-light" src="/northbank-wordmark.svg" alt="Northbank" width={89} height={32} />
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img className="logo-on-dark" src="/northbank-wordmark-dark.svg" alt="Northbank" width={89} height={32} loading="lazy" />
                 <address>
                   Northbank Physio
                   <br />

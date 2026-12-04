@@ -9,6 +9,7 @@ import { bare, currentPlace, dashHref, homeLabel, isCurrentItem, linkShown, navF
 import type { Me } from "@/components/dashboard/staff";
 import { dublinDay } from "@/core/policy";
 import { duration, nowIrishMinutes } from "@/core/timesheets";
+import { ThemeSwitch } from "@/components/ThemeSwitch";
 
 /**
  * "HQ": the dashboard's layout for every signed-in role (17 Nov 2026, from a design prototype; every role). A sidebar, a slim top bar and the hq.css tokens around the existing
@@ -95,6 +96,10 @@ export function HqIcon({ name, size = 16 }: { name: IconKey; size?: number }) {
   );
 }
 
+/** Each sidebar group's colour (hq.css .tone-*): its icons sit in chips of it. */
+const GROUP_TONE: Record<string, string> = { Today: "ocean", Payments: "green", Performance: "violet", Team: "amber", Clinic: "coral", Settings: "slate" };
+const toneOf = (group: string | undefined) => `tone-${GROUP_TONE[group ?? ""] ?? "slate"}`;
+
 /** undefined while loading, null when it couldn't be read (or, for clashes, no recent scan is cached). */
 type Counts = { clashes?: number | null; messages?: number | null; uninvoiced?: number | null };
 const CountsContext = createContext<Counts>({});
@@ -139,26 +144,6 @@ function useCounts(perms: Permission[]) {
   return counts;
 }
 
-type Theme = "system" | "light" | "dark";
-const THEME_KEY = "northbank-hq-theme";
-function useTheme() {
-  const [theme, setTheme] = useState<Theme>("system");
-  useEffect(() => {
-    try {
-      const t = localStorage.getItem(THEME_KEY);
-      if (t === "light" || t === "dark") setTheme(t);
-    } catch {}
-  }, []);
-  const choose = (t: Theme) => {
-    setTheme(t);
-    try {
-      if (t === "system") localStorage.removeItem(THEME_KEY);
-      else localStorage.setItem(THEME_KEY, t);
-    } catch {}
-  };
-  return [theme, choose] as const;
-}
-
 /**
  * `top`: shown above every page, inside the content area (the demo's "Try this" card). `foot`: the sidebar's foot,
  * under the menu (the demo's way back to the portfolio). `bar`: extra links in the top bar (the same, on phones).
@@ -189,7 +174,6 @@ function HqShell({ me, short, top, foot, bar, children }: { me: NonNullable<Hq["
   const atHome = bare(pathname) === "/";
   const here = atHome ? null : currentPlace(pathname);
   const counts = useCounts(permissions);
-  const [theme, setTheme] = useTheme();
   const [open, setOpen] = useState(false);
   const sidebar = useRef<HTMLElement>(null);
   const tabs = here?.item.links.filter(linkShown(viewer));
@@ -218,11 +202,9 @@ function HqShell({ me, short, top, foot, bar, children }: { me: NonNullable<Hq["
     return () => el.removeEventListener("scroll", save);
   }, []);
 
-  const nextTheme: Theme = theme === "system" ? "dark" : theme === "dark" ? "light" : "system";
-  const themeLabel = (t: Theme) => (t === "system" ? "follow this device" : t);
   return (
     <HqContext.Provider value={{ shell: true, short, me, group: here?.group, label, tabs: tabs && tabs.length > 1 ? tabs : undefined }}>
-      <div className={`hq${open ? " is-drawer-open" : ""}`} data-theme={theme === "system" ? undefined : theme}>
+      <div className={`hq${open ? " is-drawer-open" : ""}`}>
         <a className="skip-link" href="#main">
           Skip to main content
         </a>
@@ -245,14 +227,16 @@ function HqShell({ me, short, top, foot, bar, children }: { me: NonNullable<Hq["
               <ul>
                 <li>
                   <DashLink href={nav.home.href} className="hq-navlink" aria-current={atHome ? "page" : undefined}>
-                    <HqIcon name="home" />
+                    <span className="hq-nav-chip tone-ocean">
+                      <HqIcon name="home" size={15} />
+                    </span>
                     <span className="hq-navlink-label">{nav.home.label}</span>
                   </DashLink>
                 </li>
               </ul>
             </div>
             {nav.groups.map((g) => (
-              <div className="hq-nav-group" key={g.group}>
+              <div className={`hq-nav-group ${toneOf(g.group)}`} key={g.group}>
                 <p className="hq-nav-heading">{g.group}</p>
                 <ul>
                   {g.items.map((it) => (
@@ -264,7 +248,7 @@ function HqShell({ me, short, top, foot, bar, children }: { me: NonNullable<Hq["
               </div>
             ))}
           </nav>
-          <details className="hq-usermenu">
+          <details className={`hq-usermenu ${toneOf("Settings")}`}>
             <summary>
               <span className="hq-avatar" aria-hidden="true">
                 {name.trim().charAt(0).toUpperCase() || "?"}
@@ -272,6 +256,12 @@ function HqShell({ me, short, top, foot, bar, children }: { me: NonNullable<Hq["
               <span className="hq-me">{name}</span>
               <HqIcon name="chevron" size={14} />
             </summary>
+            <div className="hq-menu-theme">
+              <p className="hq-menu-theme-label" aria-hidden="true">
+                Colours
+              </p>
+              <ThemeSwitch />
+            </div>
             <ul>
               {nav.menu.map((it) => (
                 <li key={it.label}>
@@ -298,14 +288,7 @@ function HqShell({ me, short, top, foot, bar, children }: { me: NonNullable<Hq["
             {bar && <div className="hq-bar-extra">{bar}</div>}
             <div className="hq-actions" id="hq-actions" />
             {timesheets && !limited && <ClockButton />}
-            <button
-              className="hq-btn hq-btn-quiet hq-btn-sm"
-              onClick={() => setTheme(nextTheme)}
-              aria-label={`Colours: ${themeLabel(theme)}. Switch to ${themeLabel(nextTheme)}.`}
-              title="Light or dark"
-            >
-              <HqIcon name={theme === "dark" ? "moon" : theme === "light" ? "sun" : "auto"} size={17} />
-            </button>
+            <ThemeSwitch collapse className="hq-theme-top" />
           </header>
           <div className="hq-content">
             {top}
@@ -404,7 +387,9 @@ function ClockButton() {
 function NavRow({ item, active, count }: { item: NavItem; active: boolean; count?: number | null }) {
   return (
     <DashLink href={item.links[0].href} className="hq-navlink" aria-current={active ? "page" : undefined}>
-      <HqIcon name={item.icon as IconKey} />
+      <span className="hq-nav-chip">
+        <HqIcon name={item.icon as IconKey} size={15} />
+      </span>
       <span className="hq-navlink-label">{item.label}</span>
       {!!count && <span className={`hq-count${item.badge === "clashes" ? " is-warn" : ""}`}>{count}</span>}
     </DashLink>
@@ -442,7 +427,9 @@ function SignOut() {
   return (
     <>
       <button className="hq-navlink" type="button" aria-expanded={said} onClick={() => setSaid((x) => !x)}>
-        <HqIcon name="out" />
+        <span className="hq-nav-chip">
+          <HqIcon name="out" size={15} />
+        </span>
         <span className="hq-navlink-label">Sign out</span>
       </button>
       {said && (

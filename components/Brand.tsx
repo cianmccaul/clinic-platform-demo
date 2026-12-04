@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { CLINIC_PHONE, CLINIC_TEL } from "@/core/policy";
 import { DashA } from "@/components/dashboard/hq";
+import { ThemeSwitch } from "@/components/ThemeSwitch";
 
 /**
  * Shared Northbank chrome and small building blocks. Purely presentational
@@ -109,10 +110,14 @@ export function SiteHeader({ variant = "patient" }: { variant?: "patient" | "sta
       <div className="site-header-inner">
         <DashA className="site-logo" href={staff ? "/dashboard" : "/"}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/northbank-wordmark.svg" alt={staff ? "Northbank dashboard" : "Northbank: book an appointment"} width={111} height={40} />
+          <img className="logo-on-light" src="/northbank-wordmark.svg" alt={staff ? "Northbank dashboard" : "Northbank: book an appointment"} width={111} height={40} />
+          {/* Light lettering in dark mode (globals.css shows the one that matches). */}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img className="logo-on-dark" src="/northbank-wordmark-dark.svg" alt={staff ? "Northbank dashboard" : "Northbank: book an appointment"} width={111} height={40} loading="lazy" />
         </DashA>
         <div className="site-header-meta">
           {staff && <span className="staff-label">Dashboard</span>}
+          <ThemeSwitch compact />
           <PhoneLink />
         </div>
       </div>

@@ -23,14 +23,14 @@ export type StatementView = {
 };
 
 const hex = (h: string) => rgb(parseInt(h.slice(1, 3), 16) / 255, parseInt(h.slice(3, 5), 16) / 255, parseInt(h.slice(5, 7), 16) / 255);
-const NAVY = hex("#13302b"); // Northbank ink
-const RED = hex("#0b6b63"); // Northbank teal, where the real statement uses the clinic's red
-const MUTED = hex("#5b6b67");
-const LINE = hex("#dbe3e1");
-const TINT = hex("#f4f8f7");
-const PINK = hex("#e8f3f1");
-const GREEN = hex("#2f7828");
-const WARN = hex("#b4342c");
+const NAVY = hex("#0f2235"); // Northbank ink
+const RED = hex("#0a6fa8"); // Northbank ocean, where the real statement uses the clinic's red
+const MUTED = hex("#56657a");
+const LINE = hex("#e1e5ea");
+const TINT = hex("#f5f8fb");
+const PINK = hex("#e4f1fa");
+const GREEN = hex("#11713a");
+const WARN = hex("#c42b2b");
 const WHITE = rgb(1, 1, 1);
 
 const PX = 0.75;

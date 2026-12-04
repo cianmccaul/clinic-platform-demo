@@ -69,6 +69,14 @@ await shot("weekly-numbers.png", { path: "/dashboard/weekly", ready: "#gt-clinic
 await shot("weekly-therapists.png", { path: "/dashboard/weekly/therapists", ready: "#gt-ther", hideHint: true });
 await shot("stock-shop.png", { path: "/dashboard/stock", ready: ".stock-card img", features: STOCK_ON, hideHint: true });
 await shot("stock-shop-phone.png", { role: "therapist", viewport: PHONE, path: "/dashboard/stock", ready: ".stock-card img", features: STOCK_ON, hideHint: true });
+await shot("notification.png", {
+  path: "/manage",
+  act: async (p) => {
+    await p.locator("#manage-email").fill("jack.murphy@example.com");
+    await p.getByRole("button", { name: "Send code" }).click();
+    await p.locator(".demo-notify-main").waitFor();
+  },
+});
 await shot("free-booking.png", {
   viewport: PHONE,
   path: "/",

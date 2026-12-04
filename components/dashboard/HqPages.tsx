@@ -5,6 +5,7 @@ import type { KpiPayload } from "@/lib/kpi2";
 import { DashLink, HqIcon, useHqCounts, type IconKey } from "@/components/dashboard/hq";
 import { FEATURES } from "@/core/features";
 import { cdnrPct, goldBadge, iaRebookPct, utilisationPct, GOLD, type Figures, type Gold, type GoldKey, type Period } from "@/core/weekly-numbers";
+import { kpiTone } from "@/components/dashboard/tones";
 
 /**
  * The HQ home pages (17 Nov 2026). Owners: Overview, with the KPI report's number cards (/api/admin/kpis) as the
@@ -93,7 +94,7 @@ function NumberCard({ c }: { c: Card }) {
   return (
     <article className="hq-stat">
       <p className="hq-stat-label">
-        <span className="hq-icon-tile">
+        <span className={`hq-icon-tile ${kpiTone(c.id)}`}>
           <HqIcon name={ICON[c.id] ?? "chart"} size={15} />
         </span>
         {c.label}
@@ -110,18 +111,18 @@ function NumberCard({ c }: { c: Card }) {
   );
 }
 
-type Quick = { href: string; label: string; icon: IconKey; need: string };
+type Quick = { href: string; label: string; icon: IconKey; need: string; tone: string };
 /** Reception's quick links (Front desk), then a therapist's own pages (Home). Each only with its page's permission. */
 const DESK: Quick[] = [
-  { href: "/dashboard/book", label: "Book a patient", icon: "phone", need: "phone-booking:own" },
-  { href: "/dashboard/bookings", label: "Online bookings", icon: "globe", need: "bookings:view" },
-  { href: "/dashboard/appointments", label: "Appointments", icon: "calendar", need: "bookings:manage" },
+  { href: "/dashboard/book", label: "Book a patient", icon: "phone", tone: "ocean", need: "phone-booking:own" },
+  { href: "/dashboard/bookings", label: "Online bookings", icon: "globe", tone: "teal", need: "bookings:view" },
+  { href: "/dashboard/appointments", label: "Appointments", icon: "calendar", tone: "indigo", need: "bookings:manage" },
 ];
 const OWN: Quick[] = [
-  { href: "/dashboard/book", label: "Book a patient in", icon: "phone", need: "phone-booking:own" },
-  { href: "/dashboard/take-payment", label: "Payment for a past appointment", icon: "card", need: "phone-booking:own" },
-  { href: "/dashboard/timesheets", label: "Timesheets", icon: "clock", need: "timesheets" },
-  { href: "/dashboard/help", label: "Guides", icon: "book", need: "guides:therapist" },
+  { href: "/dashboard/book", label: "Book a patient in", icon: "phone", tone: "ocean", need: "phone-booking:own" },
+  { href: "/dashboard/take-payment", label: "Payment for a past appointment", icon: "card", tone: "green", need: "phone-booking:own" },
+  { href: "/dashboard/timesheets", label: "Timesheets", icon: "clock", tone: "amber", need: "timesheets" },
+  { href: "/dashboard/help", label: "Guides", icon: "book", tone: "violet", need: "guides:therapist" },
 ];
 
 /** Front desk (reception) or Home (therapists): what needs doing, and the pages used most. No KPIs, no money totals. */
@@ -140,7 +141,7 @@ export function FrontDesk({ perms, timesheets, desk }: { perms: string[]; timesh
           {links.map((q) => (
             <li key={q.href}>
               <DashLink href={q.href}>
-                <span className="hq-icon-tile">
+                <span className={`hq-icon-tile tone-${q.tone}`}>
                   <HqIcon name={q.icon} size={15} />
                 </span>
                 <span className="hq-needs-label">{q.label}</span>
@@ -269,7 +270,7 @@ function WeeklyCard() {
           <h2 id="hq-weekly">Against the gold standards</h2>
           <p>{d ? d.period.label : "Last week"}, the whole clinic.</p>
         </div>
-        <span className="hq-chip">Trying</span>
+        <span className="hq-chip is-trying">Trying</span>
       </div>
       <div className="hq-card-body">
         {error ? (

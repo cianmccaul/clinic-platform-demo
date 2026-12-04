@@ -208,7 +208,7 @@ console.log("Staff guides (desktop)");
 
 await visit("desktop", async (page, snap) => {
   // Overview, a little taller so the whole sidebar is in the picture. (Needs you is in the Front desk picture.)
-  await page.setViewportSize({ width: SIZES.desktop.width, height: 980 });
+  await page.setViewportSize({ width: SIZES.desktop.width, height: 1080 });
   await page.goto(`${BASE}/dashboard`);
   await page.locator(".hq-stat").first().waitFor();
   await snap("dashboard-home", [

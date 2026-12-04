@@ -427,9 +427,9 @@ function Therapists({ d, weeks, selected, onPick, onNotice }: { d: WeeklyPayload
                   </td>
                   {withPva && <td className="tnum">{f.pva?.value == null ? "–" : <GoldCell k="pva" v={f.pva.value} text={f.pva.value.toFixed(1)} />}</td>}
                   <td>
-                    <span className="secondary">IA</span> <Spark values={trend(pid, iaRebookPct)} label={`${name(pid)}: IA rebook % over the last 8 weeks`} />{" "}
-                    <span className="secondary">CDNR</span> <Spark values={trend(pid, cdnrPct)} label={`${name(pid)}: CDNR % over the last 8 weeks`} />{" "}
-                    <span className="secondary">Util.</span> <Spark values={trend(pid, utilisationPct)} label={`${name(pid)}: utilisation over the last 8 weeks`} />
+                    <span className="secondary">IA</span> <Spark tone="ocean" values={trend(pid, iaRebookPct)} label={`${name(pid)}: IA rebook % over the last 8 weeks`} />{" "}
+                    <span className="secondary">CDNR</span> <Spark tone="coral" values={trend(pid, cdnrPct)} label={`${name(pid)}: CDNR % over the last 8 weeks`} />{" "}
+                    <span className="secondary">Util.</span> <Spark tone="violet" values={trend(pid, utilisationPct)} label={`${name(pid)}: utilisation over the last 8 weeks`} />
                   </td>
                   <td>
                     <button type="button" className="kpi-link" onClick={() => copyRow(pid, f)}>

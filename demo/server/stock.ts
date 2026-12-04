@@ -4,10 +4,10 @@
  * 48 hours folds into the first, and prices and supplier links are removed here, before anything is answered, for
  * everyone but owners (withoutPrices).
  *
- * The catalogue is 30 made-up clinic supplies from three made-up suppliers, with plain drawn pictures. A few are running
+ * The catalogue is 30 made-up clinic supplies from three made-up suppliers, with studio-style rendered pictures (public/stock). A few are running
  * low, two are out, a couple of deliveries have come in part, and three have never been counted.
  */
-import { bigDifference, foldTarget, imageCredit, withoutPrices, type FlagKind, type LeftHint, type StockRole, type VatBasis } from "@/core/stock";
+import { bigDifference, foldTarget, withoutPrices, type FlagKind, type LeftHint, type StockRole, type VatBasis } from "@/core/stock";
 import { SUPPLIERS, pictureFor } from "./stock-pages";
 
 export type StockItem = {
@@ -97,6 +97,11 @@ export class StockError extends Error {
 }
 
 export const suppliers = (): Supplier[] => SUPPLIERS.map((s) => ({ id: s.hostname, ...s }));
+/**
+ * Demo: every picture is a render drawn for the demo (public/stock, CREDITS.md), never the supplier's photo, so it's
+ * credited as that rather than with production's "© supplier, via link" (core/stock.ts imageCredit).
+ */
+export const DEMO_PICTURE_CREDIT = "drawn for the demo";
 const supplierName = (host: string | null) => (host ? (SUPPLIERS.find((s) => s.hostname === host)?.name ?? host) : null);
 
 // ---------------------------------------------------------------- the made-up catalogue
@@ -107,7 +112,7 @@ const SEED: Seed[] = [
   ["Couch roll, 50cm", "Couch & linen", C, "couch-roll", "roll", "Box of 9 rolls", 9, 31.2, 23],
   ["Disposable pillow covers", "Couch & linen", M, "pillow", "cover", "Pack of 100", 100, 16.5, 23],
   ["Hand towels, white", "Couch & linen", M, "towel", "towel", "Pack of 12", 12, 27.0, 23],
-  ["Bath towels, grey", "Couch & linen", M, "towel", "towel", "Pack of 6", 6, 38.4, 23],
+  ["Bath towels, grey", "Couch & linen", M, "towel-grey", "towel", "Pack of 6", 6, 38.4, 23],
   ["Fitted couch cover, teal", "Couch & linen", P, "cover", "cover", "Single cover", 1, 34.0, 23],
   ["Kinesiology tape 5cm x 5m, blue", "Tape", C, "tape-blue", "roll", "Box of 6 rolls", 6, 39.0, 23],
   ["Kinesiology tape 5cm x 5m, beige", "Tape", C, "tape-beige", "roll", "Box of 6 rolls", 6, 39.0, 23],
@@ -116,7 +121,7 @@ const SEED: Seed[] = [
   ["Cohesive bandage 7.5cm", "Tape", C, "bandage", "bandage", "Box of 12", 12, 18.6, 23],
   ["Ultrasound gel, 5 litre", "Gels & lotions", C, "tub", "tub", "Single 5 litre tub", 1, 19.95, 23],
   ["Massage lotion, 1 litre pump", "Gels & lotions", M, "bottle", "bottle", "Single bottle", 1, 21.5, 23],
-  ["Shockwave coupling gel 250ml", "Gels & lotions", C, "tub", "bottle", "Box of 12 bottles", 12, 36.0, 23],
+  ["Shockwave coupling gel 250ml", "Gels & lotions", C, "gel-bottle", "bottle", "Box of 12 bottles", 12, 36.0, 23],
   ["Hand sanitiser 500ml", "Gels & lotions", M, "sanitiser", "bottle", "Pack of 6", 6, 24.0, 23],
   ["Nitrile gloves, medium", "PPE", C, "gloves", "glove", "Box of 100", 100, 8.9, 23],
   ["Nitrile gloves, large", "PPE", C, "gloves-purple", "glove", "Box of 100", 100, 8.9, 23],
@@ -155,7 +160,7 @@ export function seedStock(now: number): StockStore {
       id: `st${String(i + 1).padStart(2, "0")}`,
       name, category, supplierHost: host, productUrl, variantId: host === C ? String(8000 + i) : null, sku: `${slug.slice(0, 3).toUpperCase()}-${packUnits}`,
       baseUnit, packLabel, packUnits, packChecked: true, priceCents: Math.round(priceEur * 100), currency: "EUR", vatBasis: host === P ? "ex" : "inc", vatRate: vat,
-      linkOnly: false, discontinued: false, image: `/stock/${pic}.svg`, imageSourceUrl: `https://${host}/images/${pic}.svg`, imageCredit: imageCredit(supplierName(host)!),
+      linkOnly: false, discontinued: false, image: `/stock/${pic}.webp`, imageSourceUrl: `https://${host}/images/${pic}.webp`, imageCredit: DEMO_PICTURE_CREDIT,
     });
   });
   const ev = (itemId: string, kind: StockEvent["kind"], at: string, who: { id: string; name: string }, o: Partial<StockEvent> = {}) => {
@@ -353,7 +358,7 @@ export function createItem(db: { stock?: StockStore }, now: number, input: ItemI
     discontinued: false,
     image: picture,
     imageSourceUrl: picture ? (input.imageUrl ?? null) : null,
-    imageCredit: picture ? imageCredit(supplierName(host) ?? "the supplier") : null,
+    imageCredit: picture ? DEMO_PICTURE_CREDIT : null,
   };
   s.items.push(it);
   return { id: it.id, imageNote: input.imageUrl && !picture && !input.linkOnly ? "The picture couldn't be fetched. Add one later with Replace." : null };
@@ -378,5 +383,5 @@ export function setImage(db: { stock?: StockStore }, now: number, id: string, im
   if (!picture) throw new StockError("In the demo only pictures from the sample suppliers can be used, e.g. https://clinicsupplies.example/cdn/box.svg.");
   it.image = picture;
   it.imageSourceUrl = imageUrl;
-  it.imageCredit = imageCredit(supplierName(new URL(imageUrl).hostname) ?? "the supplier");
+  it.imageCredit = DEMO_PICTURE_CREDIT;
 }

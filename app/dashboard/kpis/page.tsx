@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { Spark } from "@/components/dashboard/Spark";
+import { kpiTone } from "@/components/dashboard/tones";
 import { Notice } from "@/components/Brand";
 import { DashboardShell, StaffGate } from "@/components/dashboard/staff";
 import { HEAT_FROM_HOUR, HEAT_TO_HOUR, euros, pctText } from "@/core/kpi2";
@@ -246,7 +247,7 @@ function Change({ change }: { change: Card["change"] }) {
 function InsightCard({ c, canTask, makeTask, children }: { c: Card; canTask: boolean; makeTask: (t: string, s: "S" | "M" | "L") => void; children?: React.ReactNode }) {
   const muted = c.confidence.level === "none";
   return (
-    <article className={`kpi-card${muted ? " is-muted" : ""}`} aria-labelledby={`card-${c.id}`}>
+    <article className={`kpi-card ${kpiTone(c.id)}${muted ? " is-muted" : ""}`} aria-labelledby={`card-${c.id}`}>
       <header className="kpi-card-head">
         <h3 id={`card-${c.id}`}>{c.label}</h3>
         <details className="kpi-info">
@@ -281,7 +282,7 @@ function InsightCard({ c, canTask, makeTask, children }: { c: Card; canTask: boo
 
 function NorthStar({ c }: { c: KpiPayload["northStar"] }) {
   return (
-    <article className="kpi-card kpi-north" aria-labelledby="card-north">
+    <article className={`kpi-card kpi-north ${kpiTone("north-star")}`} aria-labelledby="card-north">
       <header className="kpi-card-head">
         <h2 id="card-north">
           {c.label} <span className="kpi-tag">Headline</span>

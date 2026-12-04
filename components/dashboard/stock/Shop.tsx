@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { Notice } from "@/components/Brand";
 import { DashLink } from "@/components/dashboard/hq";
 import { AddItem } from "./AddItem";
-import { Chip, FlagButtons, Photo, StatusLine, StockPage, VAT_WORD, euro, packLine, useNow, useStock, type ItemView } from "./shared";
+import { Chip, FlagButtons, PHOTO_CREDITS_URL, Photo, StatusLine, StockPage, VAT_WORD, euro, packLine, useNow, useStock, type ItemView } from "./shared";
 import type { StockRole } from "@/core/stock";
 
 type Status = "all" | "low" | "out" | "unknown";
@@ -103,6 +103,9 @@ export function Shop({ role }: { role: StockRole }) {
               ))}
             </div>
           )}
+          <p className="stock-muted stock-credits">
+            Pictures drawn for this demo. <a href={PHOTO_CREDITS_URL}>Photo credits</a>
+          </p>
         </>
       )}
     </StockPage>

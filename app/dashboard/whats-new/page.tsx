@@ -104,7 +104,7 @@ function FeatureCard({ f, setting, saving, onChoose }: { f: FeatureInfo; setting
   const trying = setting.state !== "off";
   // A stored "on" for a feature that can't open yet counts as trying (core/features.ts).
   const on = setting.state === "on" && !!f.opens;
-  const pill = f.locked ? { text: "Not yet", cls: " is-locked" } : on ? { text: "On", cls: " is-trying" } : trying ? { text: "Trying", cls: " is-trying" } : { text: "Off", cls: "" };
+  const pill = f.locked ? { text: "Not yet", cls: " is-locked" } : on ? { text: "On", cls: " is-on" } : trying ? { text: "Trying", cls: " is-trying" } : { text: "Off", cls: "" };
   const name = `switch-${f.key}`;
   return (
     <article className="hq-card hq-feature" aria-labelledby={`f-${f.key}`}>

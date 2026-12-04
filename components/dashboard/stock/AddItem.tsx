@@ -151,7 +151,7 @@ function Confirm({ got, onBack, onClose, onAdded }: { got: Imported; onBack: () 
       {got.preview && (
         <label style={{ display: "flex", alignItems: "center", gap: 12 }}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={got.preview} alt="" width={72} height={72} style={{ objectFit: "contain", background: "#fff", borderRadius: 8 }} />
+          <img src={got.preview} alt="" width={72} height={72} style={{ objectFit: "contain", background: "var(--stock-photo-bg, #f4f2ee)", borderRadius: 8 }} />
           <span>
             <input type="checkbox" checked={keepImage} onChange={(e) => setKeepImage(e.target.checked)} /> Keep this picture (© {got.supplier?.name ?? d.hostname}, via link)
           </span>

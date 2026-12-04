@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Notice } from "@/components/Brand";
 import { DashLink } from "@/components/dashboard/hq";
-import { FlagButtons, Photo, StatusLine, StockPage, VAT_WORD, euro, packLine, post, useNow, useToast, type ItemView } from "./shared";
+import { FlagButtons, PHOTO_CREDITS_URL, Photo, StatusLine, StockPage, VAT_WORD, euro, packLine, post, useNow, useToast, type ItemView } from "./shared";
 import { toBase, type StockRole, type VatBasis } from "@/core/stock";
 
 const KIND: Record<string, string> = { count: "Counted", delivery: "Delivery", low_tap: "Running low", out_tap: "We're out", adjustment: "Correction" };
@@ -48,7 +48,11 @@ export function Item({ id, role }: { id: string; role: StockRole }) {
             <div className="stock-card-body">
               <h2>{item.name}</h2>
               <p className="stock-line">{packLine(item)}</p>
-              {item.imageCredit && <p className="stock-line">Image {item.imageCredit}</p>}
+              {item.imageCredit && (
+                <p className="stock-line">
+                  Image {item.imageCredit} · <a href={PHOTO_CREDITS_URL}>Photo credits</a>
+                </p>
+              )}
               {item.priceCents != null && (
                 <p className="stock-price">
                   {euro(item.priceCents)} {item.vatBasis ? VAT_WORD[item.vatBasis] : ""}

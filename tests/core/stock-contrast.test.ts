@@ -1,6 +1,6 @@
 /**
  * Production's test. The stock shop's text is at least 4.5:1 against its background (WCAG 1.4.3), read from the tokens in
- * app/dashboard/stock/stock.css: the light set (the first .stock block) and the dark set (.hq[data-theme="dark"] .stock).
+ * app/dashboard/stock/stock.css: the light set (the first .stock block) and the dark set ([data-theme="dark"] .stock).
  */
 import { test } from "vitest";
 import assert from "node:assert/strict";
@@ -35,7 +35,7 @@ const PAIRS: [string, string][] = [
   ["unknown-text", "surface"],
 ];
 
-for (const [name, selector] of [["light", ".stock {"], ["dark", '.hq[data-theme="dark"] .stock {']] as const) {
+for (const [name, selector] of [["light", ".stock {"], ["dark", '[data-theme="dark"] .stock {']] as const) {
   test(`REQ-STOCK-150 ${name} mode: every stock text pair is at least 4.5:1`, () => {
     const t = block(selector);
     for (const [fg, bg] of PAIRS) {
@@ -46,8 +46,13 @@ for (const [name, selector] of [["light", ".stock {"], ["dark", '.hq[data-theme=
   });
 }
 
-test("REQ-STOCK-151 the fixed colours: toast text, the photo placeholder and the chip icons' white marks", () => {
-  assert.ok(contrast("#ffffff", "#1f2a30") >= 4.5, "toast");
-  assert.ok(contrast("#4f5d64", "#ffffff") >= 4.5, "No photo on the white tile");
-  assert.ok(contrast("#ffffff", "#d1342a") >= 3, "the ! on the Order now diamond (a graphic: 3:1)");
+test("REQ-STOCK-151 the fixed colours: toast text, the photo placeholder and the chip icons' marks", () => {
+  assert.ok(contrast("#ffffff", "#0f2235") >= 4.5, "toast");
+  for (const [name, selector] of [["light", ".stock {"], ["dark", '[data-theme="dark"] .stock {']] as const) {
+    const t = block(selector);
+    assert.ok(contrast("#56657a", t["photo-bg"]) >= 4.5, `${name}: No photo on the picture tile`);
+    // The tick and the ! are drawn in the surface colour on the chip's own colour (a graphic: 3:1).
+    assert.ok(contrast(t.surface, t["now-icon"]) >= 3, `${name}: the ! on the Order now diamond`);
+    assert.ok(contrast(t.surface, t["ok-text"]) >= 3, `${name}: the tick on the OK circle`);
+  }
 });

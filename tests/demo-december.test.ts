@@ -261,11 +261,11 @@ describe("the stock shop", () => {
     on();
     const db = seedDb(NOW);
     const got = call(db, "POST", "/api/staff/stock/import", { url: "https://medstock.example/product/disposable-headrest-covers/" }).json;
-    expect(got).toMatchObject({ simulated: true, preview: "/stock/pillow.svg", draft: { name: "Disposable Headrest Covers, pack of 100", priceCents: 1840, packUnits: 100 } });
+    expect(got).toMatchObject({ simulated: true, preview: "/stock/pillow.webp", draft: { name: "Disposable Headrest Covers, pack of 100", priceCents: 1840, packUnits: 100 } });
     const add = call(db, "POST", "/api/staff/stock", { name: got.draft.name, productUrl: got.draft.productUrl, packUnits: 100, packChecked: true, priceCents: 1840, vatBasis: "inc", imageUrl: got.draft.imageUrl, category: "Couch & linen", baseUnit: "cover" });
     expect(add.status).toBe(200);
     const item = call(db, "GET", `/api/staff/stock/${add.json.id}`).json.item;
-    expect(item).toMatchObject({ imageUrl: "/stock/pillow.svg", supplierName: "MedStock", imageCredit: "© MedStock, via link" });
+    expect(item).toMatchObject({ imageUrl: "/stock/pillow.webp", supplierName: "MedStock", imageCredit: "drawn for the demo" });
     expect(call(db, "POST", "/api/staff/stock", { name: "x", packUnits: 1, vatBasis: "inc" }).json.error).toMatch(/pack size/);
     as("admin");
     expect(call(db, "POST", "/api/staff/stock/import", { url: "https://x.example" }).status).toBe(404);

@@ -145,7 +145,7 @@ time,
   top: 0;
   z-index: 20;
   border-bottom: var(--border-width) solid var(--color-hairline);
-  background: rgba(255, 255, 255, 0.85);
+  background: var(--color-header);
   -webkit-backdrop-filter: saturate(180%) blur(14px);
   backdrop-filter: saturate(180%) blur(14px);
 }
@@ -226,10 +226,104 @@ time,
   width: auto;
 }
 
+/* The wordmark has dark lettering; dark mode shows the light-lettered one instead (header and footer). */
+.logo-on-dark,
+[data-theme="dark"] .logo-on-light {
+  display: none !important;
+}
+[data-theme="dark"] .logo-on-dark {
+  display: block !important;
+}
+
+/* Light · Dark · Auto (components/ThemeSwitch.tsx): the patient pages' header, the dashboard's top bar and its menu. */
+.theme-switch {
+  display: inline-flex;
+  flex: none;
+  gap: 2px;
+  padding: 3px;
+  border: var(--border-width) solid var(--color-hairline);
+  border-radius: 999px;
+  background: var(--color-surface-alt);
+}
+.theme-switch-option {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 32px;
+  min-height: 30px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--color-text-muted);
+  font: inherit;
+  font-size: 13px;
+  font-weight: var(--weight-semibold);
+  line-height: 1;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.theme-switch-option:hover {
+  color: var(--color-ink);
+}
+.theme-switch-option[aria-pressed="true"] {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  box-shadow: 0 1px 2px rgba(15, 34, 53, 0.18);
+}
+.theme-switch-option:focus-visible {
+  outline: var(--focus-width) solid var(--color-primary);
+  outline-offset: 2px;
+}
+.theme-switch-option svg {
+  flex: none;
+}
+/* Collapsible (the dashboard's top bar): one button that moves to the next choice, under 640px only. */
+.theme-switch-cycle {
+  display: none;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  flex: none;
+  padding: 0;
+  border: var(--border-width) solid var(--color-hairline);
+  border-radius: 999px;
+  background: var(--color-surface-alt);
+  color: var(--color-primary);
+  cursor: pointer;
+}
+.theme-switch-cycle:focus-visible {
+  outline: var(--focus-width) solid var(--color-primary);
+  outline-offset: 2px;
+}
+@media (max-width: 639px) {
+  .theme-switch.is-collapsible {
+    display: none;
+  }
+  .theme-switch-cycle {
+    display: grid;
+  }
+}
+/* Compact (a header with little room): the words go under 640px; each button keeps its name for screen readers. */
+@media (max-width: 639px) {
+  .theme-switch.is-compact .theme-switch-option {
+    padding: 0 8px;
+  }
+  .theme-switch.is-compact .theme-switch-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
 .site-header-meta {
   display: flex;
   align-items: center;
-  gap: var(--space-4);
+  gap: var(--space-3) var(--space-4);
   font-size: var(--text-secondary);
 }
 
@@ -620,11 +714,16 @@ time,
   line-height: 1.2;
 }
 
+[data-theme="dark"] .field select,
+[data-theme="dark"] .select-inline {
+  background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%234cb8f0' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpath d='M6 9l6 6 6-6'/%3e%3c/svg%3e");
+}
+
 .field select,
 .select-inline {
   appearance: none;
   padding-right: var(--space-7);
-  background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230b6b63' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpath d='M6 9l6 6 6-6'/%3e%3c/svg%3e");
+  background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230a6fa8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpath d='M6 9l6 6 6-6'/%3e%3c/svg%3e");
   background-repeat: no-repeat;
   background-position: right var(--space-3) center;
   background-size: 20px;
@@ -962,7 +1061,7 @@ time,
 }
 
 .option:hover {
-  border-color: rgba(11, 107, 99, 0.35);
+  border-color: color-mix(in srgb, var(--color-primary) 40%, transparent);
   box-shadow: var(--shadow-card-hover);
   transform: translateY(-1px);
 }
@@ -2242,7 +2341,7 @@ a.option {
   border-radius: 4px;
 }
 .kpi-heat td.is-dark {
-  color: #ffffff;
+  color: var(--color-on-primary);
 }
 .kpi-bars {
   list-style: none;
@@ -2566,8 +2665,8 @@ a.option {
   width: min(280px, 70vw);
   margin: 0;
   padding: var(--space-3);
-  background: var(--color-ink);
-  color: #ffffff;
+  background: var(--color-tooltip);
+  color: var(--color-on-tooltip);
   border-radius: var(--radius-control);
   font-size: var(--text-meta);
   box-shadow: var(--shadow-float);
@@ -2590,7 +2689,7 @@ a.option {
   font-size: 3rem;
 }
 .kpi-spark {
-  color: var(--color-primary);
+  color: var(--tone-fg, var(--color-primary));
   flex: none;
 }
 .kpi-change {
@@ -2717,7 +2816,7 @@ a.option {
   left: 0;
   top: 3px;
   bottom: 3px;
-  background: var(--color-primary);
+  background: var(--tone-fg, var(--color-primary));
   border-radius: 0 4px 4px 0;
 }
 .kpi-bullet-target {

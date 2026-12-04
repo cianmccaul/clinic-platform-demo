@@ -1,70 +1,81 @@
 /*
  * HQ: the dashboard's look for every role (components/dashboard/hq.tsx, 17 Nov 2026), from a design
- * prototype: its tokens, 14px type, 36px controls and quiet cards. Demo: in Northbank's teal.
- * Everything is scoped to .hq, so patient pages and other roles keep app/tokens.css untouched.
+ * prototype: its tokens, 14px type, 36px controls and quiet cards. Demo: in Northbank's ocean blue-teal, with coral
+ * for highlights (the current page's edge, the brand marks).
+ * Everything is scoped to .hq, so patient pages keep app/tokens.css untouched.
  *
- * Tokens are RGB triplets so any alpha works: rgb(var(--hq-accent) / 0.1). The existing --color-*
- * tokens are pointed at them inside .hq, which restyles every existing page without touching it.
- * One accent; amber and red only for warnings and overdue. The brand marks (the bars by "Operations HQ", the
- * current page's edge) are Northbank's mint (--hq-brand).
+ * Tokens are RGB triplets so any alpha works: rgb(var(--hq-accent) / 0.1). The existing --color-* tokens are pointed
+ * at them inside .hq, which restyles every existing page without touching it. Status colours come in threes: the hue
+ * (graphics: dots, bars, borders), -text (words, 4.5:1 on the surface and on its tint) and -tint (the pill behind).
+ * Group, KPI and chart colours are the --tone-* pairs in app/tokens.css.
+ *
+ * Light here, dark under [data-theme="dark"] on <html> (Light, Dark or Auto: components/ThemeSwitch.tsx). Every text
+ * pair in both is checked by tests/core/theme-contrast.test.ts, which reads this file: one token per line.
  */
 
 .hq,
 .hq-signin {
-  --hq-bg: 242 247 245;
+  --hq-bg: 247 245 241;
   --hq-surface: 255 255 255;
-  --hq-subtle: 230 242 238;
-  --hq-line: 216 228 224;
-  --hq-ink: 19 48 43;
-  --hq-muted: 87 104 99;
-  --hq-accent: 11 107 99;
-  --hq-accent-soft: 125 196 182;
-  --hq-brand: 20 160 138;
-  --hq-amber: 217 164 65;
-  --hq-red: 200 52 44;
-  --hq-good: 47 120 40;
+  --hq-subtle: 241 239 234;
+  --hq-line: 228 225 218;
+  --hq-field: 125 138 155;
+  --hq-ink: 15 34 53;
+  --hq-muted: 86 101 122;
+  --hq-accent: 10 111 168;
+  --hq-accent-tint: 228 241 250;
   --hq-on-accent: 255 255 255;
+  --hq-brand: 21 151 177;
+  --hq-coral: 224 85 47;
+  --hq-coral-text: 185 60 28;
+  --hq-coral-tint: 253 233 226;
+  --hq-good: 34 165 90;
+  --hq-good-text: 17 113 58;
+  --hq-good-tint: 230 245 235;
+  --hq-amber: 196 127 0;
+  --hq-amber-text: 160 86 0;
+  --hq-amber-tint: 255 242 219;
+  --hq-red: 229 72 77;
+  --hq-red-text: 196 43 43;
+  --hq-red-tint: 253 234 234;
+  --hq-info: 36 86 211;
+  --hq-info-text: 36 86 211;
+  --hq-info-tint: 232 238 253;
   --hq-nav: 255 255 255;
-  --hq-shadow: 0 1px 2px rgba(19, 48, 43, 0.04), 0 6px 20px -8px rgba(11, 107, 99, 0.14);
+  --hq-shadow: 0 1px 2px rgba(15, 34, 53, 0.06), 0 4px 14px -4px rgba(15, 34, 53, 0.1);
   color-scheme: light;
 }
 
-@media (prefers-color-scheme: dark) {
-  .hq:not([data-theme="light"]) {
-    --hq-bg: 13 21 20;
-    --hq-surface: 21 32 30;
-    --hq-subtle: 29 44 41;
-    --hq-line: 41 59 55;
-    --hq-ink: 226 237 234;
-    --hq-muted: 150 170 165;
-    --hq-accent: 104 212 190;
-    --hq-accent-soft: 38 104 95;
-    --hq-amber: 224 178 90;
-    --hq-red: 238 106 101;
-    --hq-good: 120 196 150;
-    --hq-brand: 94 214 186;
-    --hq-on-accent: 6 30 27;
-    --hq-nav: 16 26 24;
-    --hq-shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 24px -10px rgba(0, 0, 0, 0.5);
-    color-scheme: dark;
-  }
-}
-.hq[data-theme="dark"] {
-  --hq-bg: 13 21 20;
-  --hq-surface: 21 32 30;
-  --hq-subtle: 29 44 41;
-  --hq-line: 41 59 55;
-  --hq-ink: 226 237 234;
-  --hq-muted: 150 170 165;
-  --hq-accent: 104 212 190;
-  --hq-accent-soft: 38 104 95;
-  --hq-amber: 224 178 90;
-  --hq-red: 238 106 101;
-  --hq-good: 120 196 150;
-  --hq-brand: 94 214 186;
-  --hq-on-accent: 6 30 27;
-  --hq-nav: 16 26 24;
-  --hq-shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 24px -10px rgba(0, 0, 0, 0.5);
+[data-theme="dark"] .hq,
+[data-theme="dark"] .hq-signin {
+  --hq-bg: 13 22 37;
+  --hq-surface: 20 32 54;
+  --hq-subtle: 27 42 68;
+  --hq-line: 42 59 88;
+  --hq-field: 107 124 150;
+  --hq-ink: 234 240 248;
+  --hq-muted: 164 177 197;
+  --hq-accent: 76 184 240;
+  --hq-accent-tint: 19 52 82;
+  --hq-on-accent: 6 33 58;
+  --hq-brand: 63 208 224;
+  --hq-coral: 255 138 101;
+  --hq-coral-text: 255 150 119;
+  --hq-coral-tint: 58 34 32;
+  --hq-good: 95 217 146;
+  --hq-good-text: 95 217 146;
+  --hq-good-tint: 18 50 31;
+  --hq-amber: 245 196 81;
+  --hq-amber-text: 245 196 81;
+  --hq-amber-tint: 54 41 12;
+  --hq-red: 255 122 122;
+  --hq-red-text: 255 138 138;
+  --hq-red-tint: 59 29 36;
+  --hq-info: 157 187 255;
+  --hq-info-text: 157 187 255;
+  --hq-info-tint: 26 42 77;
+  --hq-nav: 16 27 46;
+  --hq-shadow: 0 1px 2px rgba(0, 0, 0, 0.35), 0 8px 24px -10px rgba(0, 0, 0, 0.6);
   color-scheme: dark;
 }
 
@@ -73,23 +84,28 @@
 .hq-signin {
   --color-primary: rgb(var(--hq-accent));
   --color-primary-hover: rgb(var(--hq-accent) / 0.9);
-  --color-primary-tint: rgb(var(--hq-subtle));
+  --color-primary-tint: rgb(var(--hq-accent-tint));
+  --color-on-primary: rgb(var(--hq-on-accent));
   --color-ink: rgb(var(--hq-ink));
   --color-text: rgb(var(--hq-ink));
   --color-text-muted: rgb(var(--hq-muted));
-  --color-border: rgb(var(--hq-line));
+  --color-border: rgb(var(--hq-field));
   --color-divider: rgb(var(--hq-line));
   --color-hairline: rgb(var(--hq-line));
   --color-canvas: rgb(var(--hq-bg));
   --color-surface: rgb(var(--hq-surface));
   --color-surface-alt: rgb(var(--hq-subtle));
-  /* Status text is mixed toward ink so small text keeps 4.5:1 on its tint. */
-  --color-error: color-mix(in srgb, rgb(var(--hq-red)) 85%, rgb(var(--hq-ink)));
-  --color-error-tint: rgb(var(--hq-red) / 0.1);
-  --color-success: color-mix(in srgb, rgb(var(--hq-good)) 80%, rgb(var(--hq-ink)));
-  --color-success-tint: rgb(var(--hq-good) / 0.12);
-  --color-warning: color-mix(in srgb, rgb(var(--hq-amber)) 50%, rgb(var(--hq-ink)));
-  --color-warning-tint: rgb(var(--hq-amber) / 0.16);
+  --color-error: rgb(var(--hq-red-text));
+  --color-error-tint: rgb(var(--hq-red-tint));
+  --color-success: rgb(var(--hq-good-text));
+  --color-success-tint: rgb(var(--hq-good-tint));
+  --color-warning: rgb(var(--hq-amber-text));
+  --color-warning-tint: rgb(var(--hq-amber-tint));
+  --color-info: rgb(var(--hq-info-text));
+  --color-info-tint: rgb(var(--hq-info-tint));
+  --color-accent: rgb(var(--hq-coral));
+  --color-accent-text: rgb(var(--hq-coral-text));
+  --color-accent-tint: rgb(var(--hq-coral-tint));
 
   /* Demo: the site's own self-hosted Inter (app/tokens.css), nothing from a font service. */
   --hq-font-display: var(--font-sans);
@@ -122,7 +138,7 @@
 
 body:has(.hq),
 body:has(.hq-signin) {
-  background: rgb(242 247 245);
+  background: var(--color-canvas);
 }
 body:has(.hq) .site-footer,
 body:has(.hq-signin) .site-footer,
@@ -171,6 +187,9 @@ body:has(.hq-signin) .site-footer,
   border-radius: 1px;
   background: rgb(var(--hq-brand));
 }
+.hq-brandmark::after {
+  background: rgb(var(--hq-coral));
+}
 
 .hq-sidebar {
   position: sticky;
@@ -199,21 +218,13 @@ body:has(.hq-signin) .site-footer,
   max-width: 118px;
   height: auto;
 }
-/* Dark mode (the device's setting, or the manual toggle): the light-lettered logo, straight on the sidebar. */
+/* Dark mode (Dark, or Auto on a dark device): the light-lettered logo, straight on the sidebar. */
 .hq .hq-logo-dark,
-.hq[data-theme="dark"] .hq-logo-light {
+[data-theme="dark"] .hq .hq-logo-light {
   display: none;
 }
-.hq[data-theme="dark"] .hq-logo-dark {
+[data-theme="dark"] .hq .hq-logo-dark {
   display: block;
-}
-@media (prefers-color-scheme: dark) {
-  .hq:not([data-theme="light"]) .hq-logo-light {
-    display: none;
-  }
-  .hq:not([data-theme="light"]) .hq-logo-dark {
-    display: block;
-  }
 }
 .hq-brand .hq-eyebrow {
   margin-top: 12px;
@@ -268,9 +279,21 @@ body:has(.hq-signin) .site-footer,
 }
 .hq-navlink[aria-current="page"] {
   color: rgb(var(--hq-accent));
-  background: rgb(var(--hq-subtle));
+  background: rgb(var(--hq-accent-tint));
   font-weight: 600;
-  box-shadow: inset 3px 0 0 rgb(var(--hq-brand));
+  box-shadow: inset 3px 0 0 rgb(var(--hq-coral));
+}
+/* Each sidebar group's icons sit in a chip of the group's colour (--tone-* in app/tokens.css; core/nav.ts's groups). */
+.hq-nav-chip {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  flex: none;
+  margin: -2px 0;
+  border-radius: 7px;
+  background: var(--tone-bg, rgb(var(--hq-subtle)));
+  color: var(--tone-fg, rgb(var(--hq-muted)));
 }
 .hq-navlink-label {
   flex: 1;
@@ -292,8 +315,8 @@ body:has(.hq-signin) .site-footer,
   background: rgb(var(--hq-surface));
 }
 .hq-count.is-warn {
-  background: rgb(var(--hq-amber) / 0.2);
-  color: var(--color-warning);
+  background: rgb(var(--hq-amber-tint));
+  color: rgb(var(--hq-amber-text));
 }
 
 .hq-avatar {
@@ -802,9 +825,19 @@ body:has(.hq-signin) .site-footer,
   height: 28px;
   flex: none;
   border-radius: 8px;
-  background: rgb(var(--hq-subtle));
-  color: rgb(var(--hq-accent));
+  background: var(--tone-bg, rgb(var(--hq-accent-tint)));
+  color: var(--tone-fg, rgb(var(--hq-accent)));
 }
+/* One colour per KPI card, quick link and sidebar group: <span class="hq-icon-tile tone-violet">. */
+.tone-ocean { --tone-fg: var(--tone-ocean-fg); --tone-bg: var(--tone-ocean-bg); }
+.tone-green { --tone-fg: var(--tone-green-fg); --tone-bg: var(--tone-green-bg); }
+.tone-violet { --tone-fg: var(--tone-violet-fg); --tone-bg: var(--tone-violet-bg); }
+.tone-amber { --tone-fg: var(--tone-amber-fg); --tone-bg: var(--tone-amber-bg); }
+.tone-coral { --tone-fg: var(--tone-coral-fg); --tone-bg: var(--tone-coral-bg); }
+.tone-rose { --tone-fg: var(--tone-rose-fg); --tone-bg: var(--tone-rose-bg); }
+.tone-teal { --tone-fg: var(--tone-teal-fg); --tone-bg: var(--tone-teal-bg); }
+.tone-indigo { --tone-fg: var(--tone-indigo-fg); --tone-bg: var(--tone-indigo-bg); }
+.tone-slate { --tone-fg: var(--tone-slate-fg); --tone-bg: var(--tone-slate-bg); }
 .hq-stat-row {
   display: flex;
   flex-wrap: wrap;
@@ -928,7 +961,7 @@ body:has(.hq-signin) .site-footer,
 .hq-chip {
   padding: 2px 10px;
   border-radius: 999px;
-  background: rgb(var(--hq-subtle));
+  background: rgb(var(--hq-accent-tint));
   color: rgb(var(--hq-accent));
   font-size: 11px;
   font-weight: 600;
@@ -992,11 +1025,11 @@ body:has(.hq-signin) .site-footer,
   text-decoration: none;
 }
 .hq-clock.is-on {
-  border-color: rgb(var(--hq-good) / 0.45);
-  background: rgb(var(--hq-good) / 0.1);
+  border-color: rgb(var(--hq-good) / 0.6);
+  background: rgb(var(--hq-good-tint));
 }
 .hq-clock-time {
-  color: rgb(var(--hq-good));
+  color: rgb(var(--hq-good-text));
 }
 .hq-clock-error {
   position: absolute;
@@ -1067,8 +1100,12 @@ body:has(.hq-signin) .site-footer,
   margin: 0;
 }
 .hq-chip.is-trying {
-  background: rgb(var(--hq-good) / 0.12);
-  color: rgb(var(--hq-good));
+  background: rgb(var(--hq-info-tint));
+  color: rgb(var(--hq-info-text));
+}
+.hq-chip.is-on {
+  background: rgb(var(--hq-good-tint));
+  color: rgb(var(--hq-good-text));
 }
 .hq-chip.is-locked {
   color: rgb(var(--hq-muted));
@@ -1108,7 +1145,47 @@ body:has(.hq-signin) .site-footer,
   font-size: 12.5px;
 }
 .hq-preview-roles .is-new {
-  color: rgb(var(--hq-good));
+  color: rgb(var(--hq-good-text));
   font-weight: 600;
 }
 
+
+/* ---------- Light · Dark · Auto (components/ThemeSwitch.tsx) ---------- */
+
+.hq .theme-switch {
+  border-color: rgb(var(--hq-line));
+  background: rgb(var(--hq-subtle));
+}
+.hq .theme-switch-option {
+  min-height: 28px;
+  font-size: 12.5px;
+}
+/* In the menu under your name: a labelled row above the menu's links. */
+.hq-menu-theme {
+  display: grid;
+  gap: 6px;
+  margin: 6px 4px 8px;
+  padding: 8px;
+  border-radius: 10px;
+  background: rgb(var(--hq-bg));
+}
+.hq-menu-theme-label {
+  margin: 0;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgb(var(--hq-muted));
+}
+.hq-menu-theme .theme-switch {
+  display: flex;
+}
+.hq-menu-theme .theme-switch-option {
+  flex: 1;
+  padding: 0 6px;
+}
+
+/* Clinic KPIs: each card keeps its figure's colour (components/dashboard/tones.ts) as a top edge, its trend line and its bar. */
+.hq .kpi-card[class*="tone-"] {
+  border-top: 3px solid var(--tone-fg);
+}

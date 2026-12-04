@@ -3,10 +3,13 @@
  * elevation and motion are defined. Components in globals.css use these
  * variables and nothing else. See docs/design.md for the rules behind them.
  *
- * Demo palette: Northbank teal in place of the real clinic's navy; same roles and contrast rules.
+ * Demo palette (Dec 2026 refresh): Northbank ocean blue-teal with a warm coral accent, on a soft warm canvas; a deep
+ * navy dark set. Same roles as the real clinic's tokens. Every text pair (and every border or icon that must be seen)
+ * is checked for WCAG AA in both themes by tests/core/theme-contrast.test.ts, which reads this file: keep one token per
+ * line and colours as #rrggbb.
  *
- * Contrast ratios are against white #FFFFFF and the canvas #F2F7F5 (WCAG 2.2 AA: 4.5:1 text, 3:1
- * non-text). Re-run the check in docs/design.md before changing a colour.
+ * The theme is chosen in one place: <html data-theme="light|dark">, set before the page paints by the script in
+ * app/layout.tsx (components/ThemeSwitch.tsx: Light, Dark or Auto, which follows the device).
  */
 
 /* Inter (Rasmus Andersson, SIL OFL 1.1), self-hosted: the closest free
@@ -70,27 +73,56 @@
 :root {
   color-scheme: light;
 
-  /* ---- Colour: one meaning per colour ---- */
-  --color-primary: #0b6b63; /* 6.4:1  buttons, links, selected slot, focus ring: "you can press this" (demo: Northbank teal) */
-  --color-primary-hover: #08524c; /* 9.1:1 hover and pressed */
-  --color-primary-tint: #e4f3ef; /* background: selected rows, info panels (primary on it 5.6:1) */
-  --color-brand-red: #14a08a; /* the logo ONLY: never a control, never a status (demo: mint-teal, name kept for the real CSS) */
-  --color-ink: #13302b; /* 14.1:1 headings */
-  --color-text: #455651; /* 7.8:1 on white, 7.2:1 on canvas  body text (slate, tuned to the teal) */
-  --color-text-muted: #5b6b67; /* 5.6:1 on white, 5.2:1 on canvas  footer and fine print */
-  --color-border: #7b8b87; /* 3.6:1 on white, 3.3:1 on canvas  inputs, slots, radios (3:1 non-text) */
-  --color-divider: #d6e1dd; /* decorative hairlines only, never an input border */
-  --color-hairline: rgba(19, 48, 43, 0.08); /* card edges: decorative, the shadow does the lifting */
-  --color-canvas: #f2f7f5; /* page background: soft cool green-grey, so white cards lift off it */
+  /* ---- Colour: one meaning per colour (ratios: on white / on the canvas) ---- */
+  --color-primary: #0a6fa8; /* 5.5 / 5.0  buttons, links, selected slot, focus ring: "you can press this" (ocean) */
+  --color-primary-hover: #075685; /* 7.8 hover and pressed */
+  --color-primary-tint: #e4f1fa; /* selected rows, info panels (primary on it 4.7) */
+  --color-on-primary: #ffffff; /* text on a primary fill (5.5) */
+  --color-brand-red: #1597b1; /* the logo ONLY: never a control, never a status (name kept for the real CSS) */
+  --color-ink: #0f2235; /* 14.8 headings */
+  --color-text: #3a4a5e; /* 8.3 body text */
+  --color-text-muted: #56657a; /* 5.4 footer and fine print */
+  --color-border: #7d8a9b; /* 3.5 / 3.2  inputs, slots, radios (3:1 non-text) */
+  --color-divider: #e4e1da; /* decorative hairlines only, never an input border */
+  --color-hairline: rgba(15, 34, 53, 0.09); /* card edges: decorative, the shadow does the lifting */
+  --color-canvas: #f7f5f1; /* page background: soft and slightly warm, so white cards lift off it */
   --color-surface: #ffffff; /* cards, inputs, header, footer */
-  --color-surface-alt: #f4f9f7; /* quiet fills inside white cards (badges, disabled, skeletons) */
-  --color-error: #b42318; /* 6.6:1  error text, destructive confirmations: always with an icon and words */
-  --color-error-tint: #fdf0ef; /* error panel background (error text on it 5.9:1) */
-  --color-success: #2f6b1e; /* 6.5:1  confirmation banner, "Paid" (leaf green, apart from the teal) */
-  --color-success-tint: #eaf4e6; /* success panel background (success text on it 5.7:1) */
-  --color-warning: #8a5300; /* 6.3:1 on white, 5.8:1 on its tint: "inside 24 hours, a fee applies" */
-  --color-warning-tint: #fff4e0;
-  --color-highlight: #e8590c; /* 3.6:1 on white. ONLY the rings drawn over screenshots in guides, always with a white halo */
+  --color-surface-alt: #f2f0eb; /* quiet fills inside white cards (badges, disabled, skeletons) */
+  --color-header: rgba(255, 255, 255, 0.86); /* the sticky header, over the page as it scrolls */
+  --color-accent: #e0552f; /* coral, 3.5 on the canvas: highlights only (a stripe, a dot, a chart series), never text */
+  --color-accent-text: #b93c1c; /* coral as text */
+  --color-accent-tint: #fde9e2; /* coral panel (accent text on it 4.9) */
+  --color-error: #c42b2b; /* overdue, errors, destructive confirmations: always with an icon and words */
+  --color-error-tint: #fdeaea;
+  --color-success: #11713a; /* "Paid", confirmations, good */
+  --color-success-tint: #e6f5eb;
+  --color-warning: #a05600; /* "inside 24 hours, a fee applies", running low */
+  --color-warning-tint: #fff2db;
+  --color-info: #2456d3; /* neutral news: "Trying", tips */
+  --color-info-tint: #e8eefd;
+  --color-highlight: #e8590c; /* ONLY the rings drawn over screenshots in guides, always with a white halo */
+  --color-tooltip: #0f2235; /* small dark tooltips, with --color-on-tooltip */
+  --color-on-tooltip: #ffffff;
+
+  /* ---- Tones: one colour per sidebar group, KPI card and chart series. -fg is the icon or text, -bg its chip ---- */
+  --tone-ocean-fg: #0a6fa8;
+  --tone-ocean-bg: #e4f1fa;
+  --tone-green-fg: #11713a;
+  --tone-green-bg: #e3f4e8;
+  --tone-violet-fg: #6d3fd0;
+  --tone-violet-bg: #efe9fc;
+  --tone-amber-fg: #9a5200;
+  --tone-amber-bg: #fff0d6;
+  --tone-coral-fg: #b93c1c;
+  --tone-coral-bg: #fde9e2;
+  --tone-rose-fg: #b3245b;
+  --tone-rose-bg: #fce7ef;
+  --tone-teal-fg: #0b6f7a;
+  --tone-teal-bg: #ddf3f5;
+  --tone-indigo-fg: #3b4fc4;
+  --tone-indigo-bg: #e8ebfb;
+  --tone-slate-fg: #4a5970;
+  --tone-slate-bg: #eceff3;
 
   /* ---- Type: one family ---- */
   --font-sans: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
@@ -125,10 +157,10 @@
   --target: 48px; /* minimum height for slots and buttons */
   --border-width: 1px;
 
-  /* ---- Elevation: navy-tinted. Cards rest low; hover lifts a little; floating bars sit highest ---- */
-  --shadow-card: 0 1px 2px rgba(19, 48, 43, 0.04), 0 4px 14px rgba(19, 48, 43, 0.05);
-  --shadow-card-hover: 0 2px 4px rgba(19, 48, 43, 0.06), 0 10px 24px rgba(19, 48, 43, 0.08);
-  --shadow-float: 0 1px 2px rgba(11, 107, 99, 0.08), 0 6px 16px rgba(11, 107, 99, 0.12);
+  /* ---- Elevation: navy-tinted and crisp. Cards rest low; hover lifts a little; floating bars sit highest ---- */
+  --shadow-card: 0 1px 2px rgba(15, 34, 53, 0.06), 0 4px 12px -2px rgba(15, 34, 53, 0.08);
+  --shadow-card-hover: 0 2px 4px rgba(15, 34, 53, 0.08), 0 12px 24px -6px rgba(15, 34, 53, 0.14);
+  --shadow-float: 0 1px 2px rgba(10, 111, 168, 0.1), 0 8px 20px -4px rgba(10, 111, 168, 0.18);
 
   /* ---- Focus: 2px primary with a 2px white offset, everywhere ---- */
   --focus-width: 2px;
@@ -142,6 +174,62 @@
   /* ---- Layout ---- */
   --page-max: 1080px;
   --pane-aside: 340px;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --color-primary: #4cb8f0; /* 7.3 on the surface */
+  --color-primary-hover: #7acbf5;
+  --color-primary-tint: #133452;
+  --color-on-primary: #06213a;
+  --color-brand-red: #3fd0e0;
+  --color-ink: #eaf0f8;
+  --color-text: #c9d4e3;
+  --color-text-muted: #a4b1c5;
+  --color-border: #6b7c96;
+  --color-divider: #2a3b58;
+  --color-hairline: rgba(255, 255, 255, 0.09);
+  --color-canvas: #0d1625;
+  --color-surface: #142036;
+  --color-surface-alt: #1b2a44;
+  --color-header: rgba(20, 32, 54, 0.88);
+  --color-accent: #ff8a65;
+  --color-accent-text: #ff9677;
+  --color-accent-tint: #3a2220;
+  --color-error: #ff8a8a;
+  --color-error-tint: #3b1d24;
+  --color-success: #5fd992;
+  --color-success-tint: #12321f;
+  --color-warning: #f5c451;
+  --color-warning-tint: #36290c;
+  --color-info: #9dbbff;
+  --color-info-tint: #1a2a4d;
+  --color-highlight: #ff7a33;
+  --color-tooltip: #eaf0f8;
+  --color-on-tooltip: #0d1625;
+
+  --tone-ocean-fg: #6cc4f2;
+  --tone-ocean-bg: #16334d;
+  --tone-green-fg: #63d696;
+  --tone-green-bg: #143524;
+  --tone-violet-fg: #b79cff;
+  --tone-violet-bg: #2a2250;
+  --tone-amber-fg: #f6c35a;
+  --tone-amber-bg: #3a2c10;
+  --tone-coral-fg: #ff9677;
+  --tone-coral-bg: #3e2219;
+  --tone-rose-fg: #ff8db5;
+  --tone-rose-bg: #3e1d2c;
+  --tone-teal-fg: #5dd6de;
+  --tone-teal-bg: #113539;
+  --tone-indigo-fg: #9dabff;
+  --tone-indigo-bg: #1e2650;
+  --tone-slate-fg: #b4c0d2;
+  --tone-slate-bg: #233250;
+
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.35), 0 6px 18px -6px rgba(0, 0, 0, 0.5);
+  --shadow-card-hover: 0 2px 4px rgba(0, 0, 0, 0.4), 0 14px 28px -8px rgba(0, 0, 0, 0.6);
+  --shadow-float: 0 1px 2px rgba(0, 0, 0, 0.35), 0 8px 20px -4px rgba(0, 0, 0, 0.55);
 }
 
 @media (min-width: 768px) {
