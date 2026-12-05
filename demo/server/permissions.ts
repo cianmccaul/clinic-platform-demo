@@ -84,6 +84,13 @@ export const ROUTE_NEEDS: Record<string, Permission> = {
   "POST /api/staff/stock/delivery": "stock:receive",
   "POST /api/staff/stock/count": "stock:receive",
   "POST /api/staff/stock/import": "stock:manage",
+  "DELETE /api/staff/stock/:id": "stock:manage",
+  "POST /api/staff/stock/:id/restore": "stock:manage",
+  "PUT /api/staff/stock/:id/image": "stock:manage",
+  // The reception TV (owners and super admins while it's being tried). The TV's own routes (/api/tv/*) need its screen key instead.
+  "GET /api/staff/tv": "features:preview",
+  "POST /api/staff/tv": "features:preview",
+  "PUT /api/staff/tv/upload": "features:preview",
 };
 
 /**
@@ -92,6 +99,6 @@ export const ROUTE_NEEDS: Record<string, Permission> = {
  */
 export const ROUTE_FEATURES: Record<string, FeatureKey> = Object.fromEntries(
   Object.keys(ROUTE_NEEDS).flatMap((k): [string, FeatureKey][] =>
-    k.includes("/api/admin/weekly-numbers/therapists") ? [[k, "weekly-numbers-therapists"]] : k.includes("/api/admin/weekly-numbers") ? [[k, "weekly-numbers"]] : k.includes("/api/staff/stock") ? [[k, "stock-shop"]] : []
+    k.includes("/api/admin/weekly-numbers/therapists") ? [[k, "weekly-numbers-therapists"]] : k.includes("/api/admin/weekly-numbers") ? [[k, "weekly-numbers"]] : k.includes("/api/staff/stock") ? [[k, "stock-shop"]] : k.includes("/api/staff/tv") ? [[k, "reception-tv"]] : []
   )
 );

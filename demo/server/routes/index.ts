@@ -13,3 +13,4 @@ import "./rent";
 import "./weekly";
 import "./stock";
 import "./payment-rules";
+import "./tv";

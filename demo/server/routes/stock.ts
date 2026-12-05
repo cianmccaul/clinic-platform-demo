@@ -6,7 +6,9 @@ import { stockRole, type FlagKind, type LeftHint } from "@/core/stock";
 import { can, PERMISSIONS } from "@/core/roles";
 import { PERSONAS, currentRole } from "../../roles";
 import { importLink } from "../stock-pages";
-import { addLeftHint, createItem, finishCount, flag, itemView, listItems, logDelivery, saveCount, setImage, startCount, suppliers, undo, updateItem, StockError } from "../stock";
+import { UPLOAD_MAX_BYTES, sniffImage, uploadCredit } from "@/core/stock";
+import { addLeftHint, createItem, finishCount, flag, itemView, listItems, logDelivery, saveCount, setDeleted, setImage, setUploadedImage, startCount, suppliers, undo, updateItem, StockError } from "../stock";
+import { isUpload } from "../upload";
 import { audit, type Db } from "../db";
 import { fail, ok, route, type Handler } from "../router";
 
@@ -53,7 +55,35 @@ route("POST", "/api/staff/stock", safe((db, now, req) => {
 route("GET", "/api/staff/stock/:id", safe((db, now, req) => {
   const { role, actor } = who();
   const item = itemView(db, now, req.params.id, role, actor.id);
-  return item ? ok({ item }) : fail(404, { error: "That item isn't in the shop." });
+  if (!item) return fail(404, { error: "That item isn't in the shop." });
+  // A deleted item's page is for owners only; anyone else (a shelf QR code, say) is told it isn't in the shop any more.
+  if (item.deleted && role !== "owner") return fail(410, { error: "This item isn't in the shop any more.", gone: true });
+  return ok({ role, item });
+}));
+
+route("DELETE", "/api/staff/stock/:id", safe((db, now, req) => {
+  const r = setDeleted(db, now, who().actor, req.params.id, true);
+  noteAudit(db, now, "stock_item.deleted", r.name);
+  return ok({ ok: true, ...r });
+}));
+
+route("POST", "/api/staff/stock/:id/restore", safe((db, now, req) => {
+  const r = setDeleted(db, now, who().actor, req.params.id, false);
+  noteAudit(db, now, "stock_item.restored", r.name);
+  return ok({ ok: true, ...r });
+}));
+
+/** Upload a picture (owners): the file itself as the body. PNG, JPEG or WebP (by its first bytes) up to 5 MB. */
+route("PUT", "/api/staff/stock/:id/image", safe((db, now, req) => {
+  const u = req.body;
+  if (!isUpload(u)) return fail(400, { error: "Choose a picture to upload." });
+  if (u.size > UPLOAD_MAX_BYTES) return fail(413, { error: "That picture is over 5 MB. Choose a smaller one." });
+  if (!sniffImage(Uint8Array.from(u.head))) return fail(415, { error: "That file isn't a PNG, JPEG or WebP picture." });
+  if (!u.dataUrl) return fail(400, { error: "That picture couldn't be read. Try another." });
+  const { actor } = who();
+  setUploadedImage(db, now, req.params.id, u.dataUrl, uploadCredit(actor.name));
+  noteAudit(db, now, "stock_item.picture_uploaded", req.params.id);
+  return ok({ ok: true });
 }));
 
 route("PATCH", "/api/staff/stock/:id", safe((db, now, req) => {

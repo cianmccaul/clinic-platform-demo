@@ -95,14 +95,15 @@ async function capture(page, device, id, marks, { top, bottom } = {}) {
 
 const button = (page, name) => page.getByRole("button", { name });
 
-/** Steps 1 to 3 of a booking: Physiotherapy, Return Patient, Standard appointment, a therapist and a time. */
+/** Steps 1 to 3 of a booking: Physiotherapy, General Physio, Return Patient, Standard appointment, a therapist and a time. */
 async function chooseTime(page, snap) {
   await page.goto(`${BASE}/`);
   await button(page, /^Physiotherapy/).first().click();
+  await button(page, /^General Physio/).click();
   await button(page, /^Return Patient/).click();
   if (snap) {
     await snap("book-treatment", [
-      [button(page, /^Physiotherapy/), "Tap a treatment to open it"],
+      [button(page, /^General Physio/), "Tap the kind of care you need"],
       [button(page, /^Return Patient/), "Say whether you've been before"],
       [button(page, /^Standard appointment/), "Choose the appointment"],
     ], { top: page.locator("h1") });
@@ -273,6 +274,7 @@ await visit("desktop", async (page, snap) => {
   await snap("phone-lookup", [[page.locator("#patient-lookup"), "Look the caller up first"], [found, "Their details are filled in for you"]]);
   await found.click();
   await button(page, /^Physiotherapy/).first().click();
+  await button(page, /^General Physio/).click();
   await button(page, /^Return Patient/).click();
   await button(page, /^Standard appointment/).click();
   await page.locator("button.option").filter({ hasText: /Chartered Physiotherapist/ }).first().click();

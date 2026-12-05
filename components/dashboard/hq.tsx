@@ -85,6 +85,7 @@ const ICONS = {
   out: "M15 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4M10 17l5-5-5-5M15 12H4",
   chevron: "M6 15l6-6 6 6",
   box: "M3 7l9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4M12 11v10",
+  tv: "M3 5h18v12H3zM8 21h8M12 17v4",
   spark: "M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z",
 } as const;
 export type IconKey = keyof typeof ICONS;

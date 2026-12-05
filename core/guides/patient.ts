@@ -10,14 +10,14 @@ export const PATIENT_GUIDES: Guide[] = [
     audience: "patient",
     title: "Book an appointment online",
     summary: "Choose a treatment, a practitioner and a time, then pay to confirm.",
-    updated: "2026-12-02",
+    updated: "2026-12-05",
     blocks: [
       {
         type: "steps",
         steps: [
           {
-            text: "Go to [Book an appointment](book:/) and tap the kind of care you need. Its choices open underneath: say whether you've been before, then pick the appointment.",
-            shot: { id: "book-treatment", alt: "The Choose a treatment step with Physiotherapy open, then Return Patient, showing its appointments and prices. Numbered callouts mark each of the three taps." },
+            text: "Go to [Book an appointment](book:/) and tap the kind of care you need (under Physiotherapy: General Physio or Pediatric Physio, for children and teenagers). Its choices open underneath: say whether you've been before, then pick the appointment.",
+            shot: { id: "book-treatment", alt: "The Choose a treatment step with Physiotherapy and General Physio open, then Return Patient, showing its appointments and prices. Numbered callouts mark each of the three taps." },
           },
           {
             text: "Pick a practitioner. Each one shows their next free time.",

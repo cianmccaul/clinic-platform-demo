@@ -1,0 +1,50 @@
+/* Clinic › Reception TV (components/dashboard/tv/TvAdmin.tsx). */
+.tva-slides { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.tva-slide { display: grid; grid-template-columns: 128px minmax(0, 1fr) auto; gap: 16px; align-items: center; padding: 12px; border: 1px solid var(--color-divider); border-radius: 12px; background: var(--color-surface); }
+.tva-slide.is-off { opacity: .55; }
+.tva-thumb { width: 128px; aspect-ratio: 16 / 9; border-radius: 6px; object-fit: cover; background: var(--color-ink); display: grid; place-items: center; color: #fff; font-size: 12px; text-align: center; padding: 4px; }
+.tva-name { font-weight: 600; color: var(--color-ink); }
+.tva-meta { font-size: 14px; color: var(--color-text-muted); }
+.tva-acts { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; align-items: center; }
+.tva-icon { min-width: 44px; min-height: 44px; border-radius: 8px; border: 1px solid var(--color-border); background: var(--color-surface); color: var(--color-ink); font-size: 18px; cursor: pointer; }
+.tva-icon[disabled] { opacity: .35; cursor: default; }
+.tva-more { grid-column: 1 / -1; display: flex; gap: 16px; flex-wrap: wrap; align-items: flex-end; padding-top: 8px; border-top: 1px solid var(--color-divider); }
+.tva-more .field { margin: 0; }
+.tva-drop { border: 2px dashed var(--color-border); border-radius: 12px; padding: 24px; text-align: center; background: var(--color-surface-alt); }
+.tva-drop.is-over { border-color: var(--color-primary); background: var(--color-primary-tint); }
+.tva-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px 16px; }
+.tva-hours { display: grid; grid-template-columns: 64px auto auto auto; gap: 8px 12px; align-items: center; }
+.tva-hours input[type="time"] { min-height: 44px; }
+.tva-url { font-family: ui-monospace, monospace; font-size: 14px; word-break: break-all; background: var(--color-surface-alt); padding: 12px; border-radius: 8px; }
+.tva-qr { width: 180px; }
+.tva-qr svg { width: 100%; height: auto; display: block; }
+.tva-section + .tva-section { margin-top: 32px; }
+.tva-section h2 { font-size: 22px; margin: 0 0 8px; }
+.tva-preview { max-width: 960px; }
+@media (max-width: 640px) { .tva-slide { grid-template-columns: 96px minmax(0, 1fr); } .tva-thumb { width: 96px; } .tva-acts { grid-column: 1 / -1; justify-content: flex-start; } }
+/* The remote, one per screen. */
+.tvr { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; min-width: 0; max-width: 100%; padding: 16px; border: 1px solid var(--color-divider); border-radius: 16px; background: var(--color-surface); }
+.tvr-head { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; align-items: baseline; }
+.tvr-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; background: var(--color-border); }
+.tvr-dot.is-on { background: var(--color-success); }
+.tvr-now { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 16px; align-items: center; }
+.tvr-now .tva-thumb { width: 120px; }
+.tvr-pad { display: grid; grid-template-columns: 1fr 1.3fr 1fr; gap: 8px; max-width: 520px; }
+.tvr-pad button { min-height: 60px; min-width: 0; padding: 0 8px; font-size: 18px; touch-action: manipulation; }
+.tvr-strip { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; }
+.tvr-tile { min-width: 0; border: 2px solid transparent; border-radius: 10px; padding: 2px; background: none; cursor: pointer; text-align: left; touch-action: manipulation; -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; }
+.tvr-tile:active { transform: scale(.97); }
+.tvr-tile img { pointer-events: none; -webkit-touch-callout: none; }
+.tvr-tile.is-now { border-color: var(--color-primary); }
+.tvr-tile .tva-thumb { width: 100%; font-size: 11px; }
+.tvr-tile span { display: block; font-size: 12px; color: var(--color-text-muted); padding: 4px 2px 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* The remote's radio row. */
+.tvr-radio { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; padding-top: 12px; border-top: 1px solid var(--color-divider); }
+.tvr-radio-pad { display: grid; grid-template-columns: 1fr 1.6fr 1fr; gap: 8px; max-width: 520px; }
+.tvr-radio-pad button { min-height: 52px; min-width: 0; padding: 0 8px; font-size: 18px; touch-action: manipulation; }
+
+/* Demo: the note about the remote working between tabs, and "Open the TV in a new tab". */
+.tva-demo-note { margin: 8px 0 12px; padding: 12px 16px; border-radius: 12px; background: var(--color-info-tint); color: var(--color-ink); font-size: 15px; }
+.tvr-open { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+.tvr-open .btn { text-decoration: none; }

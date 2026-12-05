@@ -74,9 +74,12 @@ export function handle(method: string, url: URL, body: unknown) {
   const now = Date.now();
   const d = getDb(now);
   tick(d, now);
+  // The reception TV's slides and screens are made on first use (demo/server/tv.ts), usually by a GET: keep them, so a
+  // TV opened in another tab finds the same screen key.
+  const hadTv = !!d.tv;
   try {
     const res = dispatch(d, now, method, url, body);
-    if (method !== "GET") save();
+    if (method !== "GET" || (!hadTv && d.tv)) save();
     return res;
   } catch (err) {
     console.error("[demo server]", url.pathname, err);

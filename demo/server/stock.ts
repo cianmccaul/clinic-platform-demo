@@ -32,6 +32,9 @@ export type StockItem = {
   image: string | null;
   imageSourceUrl: string | null;
   imageCredit: string | null;
+  /** Delete is a soft delete (December 2026, as in production): set while deleted; Restore clears it. */
+  deletedAt?: string | null;
+  deletedByName?: string | null;
 };
 export type StockEvent = {
   id: string;
@@ -67,6 +70,8 @@ export type ItemView = {
   imageCredit: string | null;
   linkOnly: boolean;
   discontinued: boolean;
+  /** Set only for a deleted item, which only owners are shown (everyone else gets "isn't in the shop any more"). */
+  deleted?: { at: string; by: string } | null;
   lastCount: { qty: number; at: string; by: string } | null;
   deliveredSinceCount: number;
   flag: Flag | null;
@@ -223,6 +228,7 @@ function view(it: StockItem, all: StockEvent[], role: StockRole, viewerId: strin
     {
       id: it.id, name: it.name, category: it.category, packLabel: it.packLabel, packUnits: it.packUnits, baseUnit: it.baseUnit, supplierName: supplierName(it.supplierHost),
       hasImage: !!it.image, imageUrl: it.image, imageCredit: it.imageCredit, linkOnly: it.linkOnly, discontinued: it.discontinued,
+      deleted: it.deletedAt ? { at: it.deletedAt, by: it.deletedByName ?? "someone" } : null,
       lastCount: last ? { qty: last.qty ?? 0, at: last.at, by: last.userName } : null, deliveredSinceCount: delivered, flag, history,
       priceCents: it.priceCents, currency: it.currency, vatBasis: it.vatBasis, vatRate: it.vatRate, productUrl: it.productUrl, variantId: it.variantId, sku: it.sku,
       imageSourceUrl: it.imageSourceUrl, packChecked: it.packChecked, supplierThresholdCents: sup?.freeThresholdCents ?? null, supplierFeeCents: sup?.deliveryFeeCents ?? null,
@@ -234,7 +240,7 @@ function view(it: StockItem, all: StockEvent[], role: StockRole, viewerId: strin
 export function listItems(db: { stock?: StockStore }, now: number, role: StockRole, viewerId: string | null): ItemView[] {
   const s = storeOf(db, now);
   return s.items
-    .filter((i) => !i.discontinued)
+    .filter((i) => !i.discontinued && !i.deletedAt)
     .sort((a, b) => a.category.localeCompare(b.category) || a.name.localeCompare(b.name))
     .map((i) => view(i, s.events, role, viewerId));
 }
@@ -252,8 +258,9 @@ function add(s: StockStore, now: number, actor: Actor, itemId: string, kind: Sto
   s.events.push(e);
   return e;
 }
+/** A deleted item takes no flags, deliveries or counts (production: `and deleted_at is null`). */
 const mustExist = (s: StockStore, itemId: string) => {
-  if (!s.items.some((i) => i.id === itemId)) throw new StockError("That item isn't in the shop.", 404);
+  if (!s.items.some((i) => i.id === itemId && !i.deletedAt)) throw new StockError("That item isn't in the shop.", 404);
 };
 const isUndone = (s: StockStore, id: string) => s.events.some((e) => e.kind === "undo" && e.undoes === id);
 
@@ -361,7 +368,7 @@ export function createItem(db: { stock?: StockStore }, now: number, input: ItemI
     imageCredit: picture ? DEMO_PICTURE_CREDIT : null,
   };
   s.items.push(it);
-  return { id: it.id, imageNote: input.imageUrl && !picture && !input.linkOnly ? "The picture couldn't be fetched. Add one later with Replace." : null };
+  return { id: it.id, imageNote: input.imageUrl && !picture && !input.linkOnly ? "The picture couldn't be fetched. Add one with Upload a picture." : null };
 }
 
 const EDITABLE = ["name", "category", "baseUnit", "packLabel", "packUnits", "packChecked", "priceCents", "vatBasis", "vatRate", "discontinued"] as const;
@@ -384,4 +391,28 @@ export function setImage(db: { stock?: StockStore }, now: number, id: string, im
   it.image = picture;
   it.imageSourceUrl = imageUrl;
   it.imageCredit = DEMO_PICTURE_CREDIT;
+}
+
+export const AMAZON_PICTURE = "Amazon pictures aren't copied. You can upload your own.";
+
+/**
+ * Upload a picture (owners): already checked by its first bytes and shrunk to a 600px WebP in the browser
+ * (demo/uploads.ts), kept in this browser's storage. Amazon items may have one: only fetching Amazon's own is refused.
+ */
+export function setUploadedImage(db: { stock?: StockStore }, now: number, id: string, dataUrl: string, credit: string) {
+  const it = storeOf(db, now).items.find((i) => i.id === id && !i.deletedAt);
+  if (!it) throw new StockError("That item isn't in the shop.", 404);
+  it.image = dataUrl;
+  it.imageSourceUrl = null;
+  it.imageCredit = credit;
+}
+
+/** Owners: Delete is a soft delete (the item leaves every list; its history stays). Restore undoes it. A second click changes nothing. */
+export function setDeleted(db: { stock?: StockStore }, now: number, actor: Actor, id: string, del: boolean): { name: string } {
+  const it = storeOf(db, now).items.find((i) => i.id === id);
+  if (!it) throw new StockError("That item isn't in the shop.", 404);
+  if (!!it.deletedAt === del) return { name: it.name };
+  it.deletedAt = del ? new Date(now).toISOString() : null;
+  it.deletedByName = del ? actor.name : null;
+  return { name: it.name };
 }

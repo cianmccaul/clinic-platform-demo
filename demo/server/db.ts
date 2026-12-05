@@ -12,6 +12,7 @@ import type { EventKind, VoucherSource, VoucherStatus } from "@/core/vouchers";
 import type { TsEntry } from "./routes/timesheets";
 import type { RentStore } from "./rent";
 import type { StockStore } from "./stock";
+import type { TvStore } from "./tv";
 import type { WeeklyStore } from "./weekly";
 
 export type Patient = {
@@ -263,6 +264,8 @@ export type Db = {
   rent?: RentStore;
   stock?: StockStore;
   weekly?: WeeklyStore;
+  /** The reception TV: slides, settings and screens (demo/server/tv.ts). */
+  tv?: TvStore;
   /** "New for you" on the Overview: what each person dismissed. */
   dismissedFeatures?: Record<string, string[]>;
 };

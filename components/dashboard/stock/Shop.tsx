@@ -1,10 +1,10 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Notice } from "@/components/Brand";
 import { DashLink } from "@/components/dashboard/hq";
 import { AddItem } from "./AddItem";
-import { Chip, FlagButtons, PHOTO_CREDITS_URL, Photo, StatusLine, StockPage, VAT_WORD, euro, packLine, useNow, useStock, type ItemView } from "./shared";
+import { Chip, FlagButtons, PHOTO_CREDITS_URL, Photo, StatusLine, StockPage, VAT_WORD, euro, packLine, post, useNow, useStock, useToast, type ItemView } from "./shared";
 import type { StockRole } from "@/core/stock";
 
 type Status = "all" | "low" | "out" | "unknown";
@@ -56,6 +56,7 @@ export function Shop({ role }: { role: StockRole }) {
           <p>{error}</p>
         </Notice>
       )}
+      {role === "owner" && <DeletedToast onChange={reload} />}
       {role === "owner" && adding && <AddItem suppliers={data?.suppliers ?? []} onClose={() => setAdding(false)} onAdded={reload} />}
       {!data && !error && <p className="stock-muted">Loading…</p>}
       {data && items.length === 0 && !adding && (
@@ -139,4 +140,17 @@ function Card({ item, role, now, onChange }: { item: ItemView; role: StockRole; 
       </div>
     </article>
   );
+}
+
+/** Just after Delete on an item's page: "[name] deleted · Undo" for about 10 seconds. Undo is Restore. */
+function DeletedToast({ onChange }: { onChange: () => void }): ReactNode {
+  const toast = useToast();
+  useEffect(() => {
+    const raw = sessionStorage.getItem("stock:deleted");
+    if (!raw) return;
+    sessionStorage.removeItem("stock:deleted");
+    const { id, name } = JSON.parse(raw) as { id: string; name: string };
+    toast({ message: `${name} deleted`, onUndo: () => post(`/api/staff/stock/${id}/restore`), onChange, ms: 10_000 });
+  }, [toast, onChange]);
+  return null;
 }

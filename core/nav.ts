@@ -101,6 +101,8 @@ export const NAV: NavGroup[] = [
           { href: "/dashboard/stock/labels", label: "Shelf labels", need: "stock:manage", feature: "stock-shop", hidden: true },
         ],
       },
+      // The waiting-room TV (core/tv.ts, 4 Dec 2026).
+      one("tv", { href: "/dashboard/tv", label: "Reception TV", need: "features:preview", feature: "reception-tv" }),
     ],
   },
   // In the menu under your name at the bottom of the sidebar, not the list.

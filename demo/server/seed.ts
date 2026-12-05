@@ -44,7 +44,10 @@ export function rng(seed: number) {
 export function seedDb(now: number): Db {
   const today = dublinDay(new Date(now).toISOString());
   const db = emptyDb(today);
-  const rand = rng(Number(today.replace(/-/g, "")));
+  const mainRand = rng(Number(today.replace(/-/g, "")));
+  // The pediatric physio (added December 2026) fills her diary from her own sequence, so everyone else's is unchanged.
+  const kidsRand = rng(Number(today.replace(/-/g, "")) + 106);
+  let rand = mainRand;
   const pick = <T,>(xs: T[]) => xs[Math.floor(rand() * xs.length)];
   const past = (t: number) => Math.min(t, now - 60_000);
   const nowIso = new Date(now).toISOString();
@@ -68,6 +71,7 @@ export function seedDb(now: number): Db {
   for (let d = -13; d <= 12; d++) {
     const day = addDays(today, d);
     for (const pr of PRACTITIONERS) {
+      rand = pr.id === "106" ? kidsRand : mainRand;
       const hours = pr.hours[weekday(day)];
       if (!hours) continue;
       const close = dublinTime(day, hours[1]);
@@ -125,6 +129,7 @@ export function seedDb(now: number): Db {
       }
     }
   }
+  rand = mainRand;
   // One machine clash made straight in Cliniko (the Hub would have refused it), for the Machine clashes page:
   // Sarah and Tom both down for shockwave at the same time, a few days out.
   clash: for (let d = 2; d <= 6; d++) {
@@ -142,7 +147,7 @@ export function seedDb(now: number): Db {
   // Jack: one booking more than 24 hours away (free to change) and one inside 24 hours (the fee applies).
   const jack = { id: "2009999", first_name: DEMO_PATIENT.firstName, last_name: DEMO_PATIENT.lastName, email: DEMO_PATIENT.email, phone: DEMO_PATIENT.phone, date_of_birth: DEMO_PATIENT.dob, address_1: "14 Quay Street", state: "Dublin", post_code: "D01 X2Y3", gp_name: "Dr Nolan, Northside Medical", created_at: new Date(now - 200 * 86_400_000).toISOString() };
   db.patients.push(jack);
-  const soon = PRACTITIONERS.filter((p) => p.id !== "105")
+  const soon = PRACTITIONERS.filter((p) => p.id !== "105" && p.offers.includes("202"))
     .flatMap((p) => availableTimes(db, p.id, "202", today, addDays(today, 1), now).map((t) => ({ p, t })))
     .filter(({ t }) => new Date(t).getTime() - now > 3 * 3_600_000 && new Date(t).getTime() - now < 22 * 3_600_000)
     .sort((a, b) => a.t.localeCompare(b.t))[0];

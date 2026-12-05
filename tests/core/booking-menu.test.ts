@@ -20,33 +20,54 @@ describe("booking menu", () => {
     const [physio, massage] = menu.root.children;
     expect(physio.detail).toBe("From €55");
     expect(massage.detail).toBe("From €70");
-    const inner = nodesAt(menu.root, ["physiotherapy", "returning"]).at(-1)!;
+    const inner = nodesAt(menu.root, ["physiotherapy", "general-physio", "returning"]).at(-1)!;
     expect(inner.detail).toBe("");
   });
 
-  test("Physiotherapy asks New or Return, then lists that patient's appointments in the clinic's order", () => {
-    expect(labels(["physiotherapy"])).toEqual(["New Patient", "Return Patient"]);
-    expect(labels(["physiotherapy", "new"])).toEqual(["Physiotherapy assessment (60mins)", "Running assessment (60mins)"]);
-    expect(labels(["physiotherapy", "returning"])).toEqual([
+  test("Physiotherapy asks which kind, then New or Return, then lists that patient's appointments in the clinic's order", () => {
+    expect(labels(["physiotherapy"])).toEqual(["General Physio", "Pediatric Physio"]);
+    expect(labels(["physiotherapy", "general-physio"])).toEqual(["New Patient", "Return Patient"]);
+    expect(labels(["physiotherapy", "general-physio", "new"])).toEqual(["Physiotherapy assessment (60mins)", "Running assessment (60mins)"]);
+    expect(labels(["physiotherapy", "general-physio", "returning"])).toEqual([
       "Standard appointment (45mins)",
       "Shorter follow-up (30mins)",
       "Physio +/- Shockwave / Laser",
       "Running assessment (60mins)",
       "Club member rate (30mins)",
     ]);
-    expect(labels(["physiotherapy", "returning", "physio-shockwave-laser"])).toEqual(["Shockwave", "Laser"]);
+    expect(labels(["physiotherapy", "general-physio", "returning", "physio-shockwave-laser"])).toEqual(["Shockwave", "Laser"]);
   });
 
   test("Return Patient's new choices (17 Nov): each machine on its own or with physio, 30 or 45 minutes, and the club rate last", () => {
-    const base = ["physiotherapy", "returning", "physio-shockwave-laser"];
+    const base = ["physiotherapy", "general-physio", "returning", "physio-shockwave-laser"];
     expect(labels([...base, "shockwave"])).toEqual(["Shockwave only (15mins)", "Physio + Shockwave (30mins)", "Physio + Shockwave (45mins)"]);
     expect(labels([...base, "laser"])).toEqual(["Laser only (20mins)", "Physio + Laser (30mins)", "Physio + Laser (45mins)"]);
-    const club = nodesAt(menu.root, ["physiotherapy", "returning", "club-member-rate-30mins"]).at(-1)!;
+    const club = nodesAt(menu.root, ["physiotherapy", "general-physio", "returning", "club-member-rate-30mins"]).at(-1)!;
     expect(club.kind === "type" && club.type.name).toBe("Club Member Physio - Returning Patient (30 mins)");
     expect(club.detail).toBe("€45");
     // New patients don't see them, and the add-ons on their own don't lower the area's "From" price.
-    expect(menuText(nodesAt(menu.root, ["physiotherapy", "new"]).at(-1)!)).not.toMatch(/Shockwave only|Club member/);
+    expect(menuText(nodesAt(menu.root, ["physiotherapy", "general-physio", "new"]).at(-1)!)).not.toMatch(/Shockwave only|Club member/);
     expect(menu.root.children[0].detail).toBe("From €55");
+  });
+
+  test("Pediatric Physio is its own tab next to General Physio, asking New / Return like it (December 2026)", () => {
+    const kids = nodesAt(menu.root, ["physiotherapy", "pediatric-physio"]).at(-1)!;
+    expect(kids.kind === "branch" && kids.question).toBe("Have you been to see us before?");
+    // One appointment behind each answer: the answer is the choice itself.
+    const [n, r] = kids.kind === "branch" ? kids.children : [];
+    expect(n.kind === "type" && [n.patientKind, n.type.id]).toEqual(["new", "215"]);
+    expect(r.kind === "type" && [r.patientKind, r.type.id]).toEqual(["returning", "216"]);
+    expect(pathToType(menu.root, "216", null)).toEqual(["physiotherapy", "pediatric-physio", "returning"]);
+    // Not in General Physio's lists.
+    expect(menuText(nodesAt(menu.root, ["physiotherapy", "general-physio"]).at(-1)!)).not.toMatch(/pediatric/i);
+  });
+
+  test("a pediatric type saying neither New nor Return is for everyone, with no question", () => {
+    const one = { id: "990", name: "Paediatric Physiotherapy", category: "Physiotherapy", durationMinutes: 45, fullPriceEUR: 70 };
+    const m = buildBookingMenu([...types.filter((t) => !["215", "216"].includes(t.id)), one]);
+    const kids = nodesAt(m.root, ["physiotherapy", "pediatric-physio"]).at(-1)!;
+    expect(kids.kind === "type" && kids.type.id).toBe("990");
+    expect(m.other).toEqual([]);
   });
 
   test("every new machine choice reserves its machine, so the one-machine rule still holds", () => {
@@ -76,14 +97,14 @@ describe("booking menu", () => {
   });
 
   test("the New / Return answer comes from the path taken", () => {
-    expect(kindOnPath(menu.root, ["physiotherapy", "returning", "standard-appointment-45mins"])).toBe("returning");
-    expect(kindOnPath(menu.root, ["physiotherapy", "new", "running-assessment-60mins"])).toBe("new");
+    expect(kindOnPath(menu.root, ["physiotherapy", "general-physio", "returning", "standard-appointment-45mins"])).toBe("returning");
+    expect(kindOnPath(menu.root, ["physiotherapy", "general-physio", "new", "running-assessment-60mins"])).toBe("new");
   });
 
   test("Change reopens the dropdowns an appointment was picked from, preferring the patient's own answer", () => {
-    expect(pathToType(menu.root, "205", "returning")).toEqual(["physiotherapy", "returning", "physio-shockwave-laser", "shockwave", "physio-shockwave-45mins"]);
-    expect(pathToType(menu.root, "209", "returning")?.slice(0, 2)).toEqual(["physiotherapy", "returning"]);
-    expect(pathToType(menu.root, "209", "new")?.slice(0, 2)).toEqual(["physiotherapy", "new"]);
+    expect(pathToType(menu.root, "205", "returning")).toEqual(["physiotherapy", "general-physio", "returning", "physio-shockwave-laser", "shockwave", "physio-shockwave-45mins"]);
+    expect(pathToType(menu.root, "209", "returning")?.slice(0, 3)).toEqual(["physiotherapy", "general-physio", "returning"]);
+    expect(pathToType(menu.root, "209", "new")?.slice(0, 3)).toEqual(["physiotherapy", "general-physio", "new"]);
     expect(pathToType(menu.root, "nope", null)).toBeNull();
   });
 

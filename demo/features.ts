@@ -3,7 +3,7 @@
  * Production keeps them in Redis, `features:<key>`; here they're a session cookie, so the dashboard's layout (a server
  * component) can draw the right sidebar on the first paint, and closing the browser puts the demo back to its defaults.
  *
- * The demo's defaults: Stock shop and the Weekly numbers on Trying, so an owner sees them straight away and can flip
+ * The demo's defaults: Reception TV, Stock shop and the Weekly numbers on Trying, so an owner sees them straight away and can flip
  * Stock shop to On, then switch to Reception and see it appear. Everything else Off, as in production.
  */
 import { FEATURE_KEYS, allSettings, visibleFeatures, type FeatureKey, type FeatureSetting } from "@/core/features";
@@ -12,6 +12,7 @@ import type { Permission } from "@/core/roles";
 export const FEATURES_COOKIE = "northbank-demo-features";
 
 export const DEMO_FEATURE_DEFAULTS: Partial<Record<FeatureKey, FeatureSetting>> = {
+  "reception-tv": { state: "trying" },
   "stock-shop": { state: "trying" },
   "weekly-numbers": { state: "trying" },
   "weekly-numbers-therapists": { state: "trying" },

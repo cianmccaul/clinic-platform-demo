@@ -6,6 +6,7 @@
  * before any screen fetches anything. Everything else goes to the network.
  */
 import { handle } from "./server";
+import { prepareUpload } from "./uploads";
 
 declare global {
   interface Window {
@@ -30,6 +31,9 @@ if (typeof window !== "undefined" && !window.__demoFetch) {
       } catch {
         body = raw;
       }
+    } else if (raw instanceof Blob) {
+      // A picture sent as the body (the reception TV, the stock shop): read in the browser first (demo/uploads.ts).
+      body = await prepareUpload(method, url, raw, init?.headers);
     }
     // A short, realistic pause, so loading states show as they do in production.
     await new Promise((r) => setTimeout(r, method === "GET" ? 120 + Math.random() * 180 : 250 + Math.random() * 250));

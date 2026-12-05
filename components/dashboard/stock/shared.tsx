@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { DashboardShell } from "@/components/dashboard/staff";
 import { DashLink } from "@/components/dashboard/hq";
 import { bare } from "@/core/nav";
-import { CHIPS, ago, stockRole, type ChipKey, type LeftHint, type StockRole } from "@/core/stock";
+import { CHIPS, UPLOAD_MAX_BYTES, ago, stockRole, type ChipKey, type LeftHint, type StockRole } from "@/core/stock";
 import type { Permission } from "@/core/roles";
 import type { ItemView, Supplier } from "@/demo/server/stock";
 
@@ -22,6 +22,68 @@ export async function post<T = any>(url: string, body?: unknown, method = "POST"
   if (!res.ok) throw new Error(j.error || "That didn't work. Try again in a minute.");
   return j as T;
 }
+
+const UPLOAD_TYPES = ["image/png", "image/jpeg", "image/webp"];
+/** What's wrong with a chosen file before it's sent, or null. The server checks again, by the file's first bytes. */
+export const pictureProblem = (f: File) =>
+  !UPLOAD_TYPES.includes(f.type) ? "Choose a PNG, JPEG or WebP picture." : f.size > UPLOAD_MAX_BYTES ? "That picture is over 5 MB. Choose a smaller one." : null;
+
+/** Upload a picture for an item: the file itself as the body (app/api/staff/stock/[id]/image PUT). */
+export async function uploadPicture(itemId: string, file: File) {
+  const problem = pictureProblem(file);
+  if (problem) throw new Error(problem);
+  // shortcut: a Vercel function takes at most 4.5 MB, so a 4–5 MB file is shrunk to a 2000px JPEG here first; the server still makes the 600px thumbnail.
+  const body = file.size > 4 * 1024 * 1024 ? await shrinkForUpload(file) : file;
+  const res = await fetch(`/api/staff/stock/${encodeURIComponent(itemId)}/image`, { method: "PUT", headers: { "Content-Type": body.type || "application/octet-stream" }, body });
+  const j = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(j.error || "That didn't work. Try again in a minute.");
+}
+async function shrinkForUpload(file: File): Promise<Blob> {
+  const bmp = await createImageBitmap(file).catch(() => {
+    throw new Error("That picture couldn't be read. Try another.");
+  });
+  const k = Math.min(1, 2000 / Math.max(bmp.width, bmp.height));
+  const canvas = Object.assign(document.createElement("canvas"), { width: Math.round(bmp.width * k), height: Math.round(bmp.height * k) });
+  canvas.getContext("2d")!.drawImage(bmp, 0, 0, canvas.width, canvas.height);
+  return new Promise((ok, fail) => canvas.toBlob((b) => (b ? ok(b) : fail(new Error("That picture couldn't be read. Try another."))), "image/jpeg", 0.9));
+}
+
+/**
+ * Upload a picture: a file picker that also takes a dropped file. accept="image/*" lets a phone offer its camera, so an
+ * owner can photograph the real box on the shelf.
+ */
+export function PictureDrop({ onFile, busy, label = "Upload a picture" }: { onFile: (f: File) => void; busy?: boolean; label?: string }) {
+  const [over, setOver] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+  const take = (f: File | undefined) => {
+    if (!f) return;
+    const p = pictureProblem(f);
+    setProblem(p);
+    if (!p) onFile(f);
+  };
+  return (
+    <div
+      className={`stock-drop${over ? " is-over" : ""}`}
+      onDragOver={(e) => (e.preventDefault(), setOver(true))}
+      onDragLeave={() => setOver(false)}
+      onDrop={(e) => (e.preventDefault(), setOver(false), take(e.dataTransfer.files[0]))}>
+      <label className="stock-btn">
+        {label}
+        <input type="file" accept="image/*" className="visually-hidden" disabled={busy} onChange={(e) => (take(e.target.files?.[0]), (e.target.value = ""))} data-preview-write />
+      </label>
+      <span className="stock-muted">or drop it here. PNG, JPEG or WebP, up to 5 MB.</span>
+      {problem && (
+        <p className="stock-check" role="alert">
+          {problem}
+        </p>
+      )}
+    </div>
+  );
+}
+
+/** "© Physio Supplies, via link" (demo: "drawn for the demo") reads as "Image …"; "Uploaded by Ann" stands alone. */
+export const isUploadCredit = (credit: string) => credit.startsWith("Uploaded by ");
+export const creditLine = (credit: string) => (isUploadCredit(credit) ? credit : `Image ${credit}`);
 
 /** The catalogue as this person may see it (prices removed on the server unless you're an owner). */
 export function useStock() {
@@ -158,7 +220,7 @@ export const VAT_WORD = { inc: "inc VAT", ex: "ex VAT", unknown: "VAT not known"
 
 // ---------------------------------------------------------------- undo toast
 
-type Toast = { message: string; undoEventId?: string; leftFor?: string; onChange?: () => void };
+type Toast = { message: string; undoEventId?: string; onUndo?: () => Promise<unknown>; leftFor?: string; onChange?: () => void; ms?: number };
 const ToastContext = createContext<(t: Toast | null) => void>(() => {});
 export const useToast = () => useContext(ToastContext);
 
@@ -173,7 +235,7 @@ export function ToastHost({ children }: { children: ReactNode }) {
   const show = useCallback((t: Toast | null) => {
     if (timer.current) clearTimeout(timer.current);
     setToast(t);
-    if (t) timer.current = setTimeout(() => setToast(null), 8000);
+    if (t) timer.current = setTimeout(() => setToast(null), t.ms ?? 8000);
   }, []);
   useEffect(() => () => void (timer.current && clearTimeout(timer.current)), []);
   const act = async (fn: () => Promise<unknown>, after: string | null) => {
@@ -204,8 +266,8 @@ export function ToastHost({ children }: { children: ReactNode }) {
               ))}
             </span>
           )}
-          {toast.undoEventId && (
-            <button type="button" disabled={busy} onClick={() => act(() => post("/api/staff/stock/undo", { eventId: toast.undoEventId }), "Undone.")}>
+          {(toast.undoEventId || toast.onUndo) && (
+            <button type="button" disabled={busy} onClick={() => act(toast.onUndo ?? (() => post("/api/staff/stock/undo", { eventId: toast.undoEventId })), "Undone.")}>
               Undo
             </button>
           )}

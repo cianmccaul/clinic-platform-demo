@@ -26,6 +26,7 @@ import {
 } from "@/components/booking/Steps";
 import { kindOfType, typesFor, type PatientKind } from "@/core/patient-kind";
 import { buildBookingMenu, kindOnPath, pathToType, type MenuNode } from "@/core/booking-menu";
+import { resolveBookingLink } from "@/core/booking-link";
 import { isTherapistOnlyCategory } from "@/core/areas";
 import { TreatmentMenu } from "@/components/booking/TreatmentMenu";
 import { browserStore, clearPhoneDraft, readPhoneDraft, savePhoneDraft } from "@/core/phone-draft";
@@ -521,6 +522,40 @@ export default function BookingFlow({ reception }: { reception?: { adminKey: str
       cancelled = true;
     };
   }, [typeId, businessId, onlyPractitioner]);
+
+  // Booking links (core/booking-link.ts): ?appointment_type_id=…&practitioner_id=… (the diary system's names) or
+  // ?treatment=…&patient=new|return open the page at that treatment / type / therapist, once the types have loaded.
+  // Patients' page only. No match: the normal menu.
+  const linkApplied = useRef(false);
+  const linkPractitioner = useRef<string | null>(null);
+  useEffect(() => {
+    if (reception || linkApplied.current || typesLoading || !appointmentTypes.length) return;
+    linkApplied.current = true;
+    let link: ReturnType<typeof resolveBookingLink<AppointmentType>> = null;
+    try {
+      link = resolveBookingLink(new URLSearchParams(window.location.search), bookingMenu.root);
+    } catch {}
+    if (!link) return;
+    setMenuPath(link.menu);
+    try {
+      window.history.replaceState(historyState({ clinicStep: 1, menu: link.menu }), "");
+    } catch {}
+    if (link.kind) setPatientKind(link.kind);
+    if (link.type) {
+      linkPractitioner.current = link.practitionerId;
+      chooseType(link.type); // step 2; Back returns to the opened dropdowns
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [typesLoading, appointmentTypes, bookingMenu]);
+  // …and the therapist from the link, once step 2's list is in (skipped if they don't offer the type).
+  useEffect(() => {
+    const want = linkPractitioner.current;
+    if (!want || practitionersLoading || !practitioners.length || shownStep !== 2) return;
+    linkPractitioner.current = null;
+    const p = practitioners.find((x) => String(x.id) === want);
+    if (p) choosePractitioner(p);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [practitioners, practitionersLoading, shownStep]);
 
   // Step 3: one week (Mon–Sun) of times for the chosen practitioner + type.
   // Cliniko rejects any from/to span over 7 days, and rejects a "from" in

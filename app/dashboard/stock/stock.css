@@ -727,3 +727,37 @@
 [data-theme="dark"] .stock .stock-photo img {
   filter: brightness(0.93);
 }
+
+/* Delete item (owners): a danger button, kept apart from Save. */
+.stock .stock-btn-danger {
+  border-color: var(--stock-now-text);
+  color: var(--stock-now-text);
+}
+.stock .stock-danger-zone {
+  margin-top: 28px;
+  padding-top: 16px;
+  border-top: 1px solid var(--stock-line);
+}
+
+/* Upload a picture: a file picker that also takes a dropped file. */
+.stock .stock-drop {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 12px;
+  border: 2px dashed var(--stock-line);
+  border-radius: 12px;
+}
+.stock .stock-drop.is-over {
+  border-color: var(--stock-brand);
+  background: var(--stock-ordered-bg);
+}
+.stock .stock-drop label:focus-within {
+  outline: 3px solid var(--stock-brand);
+  outline-offset: 2px;
+}
+.stock .stock-drop .stock-check {
+  flex-basis: 100%;
+  margin: 0;
+}

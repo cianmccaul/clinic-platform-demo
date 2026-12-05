@@ -104,6 +104,9 @@ export function DemoBar() {
     menuButton.current?.focus();
   };
 
+  // The reception TV's own screen (/tv) is the TV: nothing of the demo's around it. Its remote is on the dashboard.
+  if (pathname === "/tv") return null;
+
   return (
     <>
       {!dash && (

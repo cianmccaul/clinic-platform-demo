@@ -43,6 +43,7 @@ export const staffRoutes = () => routes.filter((r) => r.need).map((r) => ({ meth
 
 /** Production's words for a feature that isn't visible to you (lib/feature-gate.ts): a plain 404, so nobody can tell it exists. */
 export const NOT_FOUND = "Not found.";
+export const STOCK_NOT_YOUR_ROLE = "Your role doesn't include this. Ask an owner if you need it.";
 
 export function dispatch(db: Db, now: number, method: string, url: URL, body: unknown): Res | null {
   for (const r of routes) {
@@ -53,7 +54,13 @@ export function dispatch(db: Db, now: number, method: string, url: URL, body: un
     if (r.feature) {
       const role = currentRole();
       const me = demoMe(role, currentFeatures());
-      if ((r.need && !can(role, r.need)) || !featureVisible(r.feature, me, currentFeatures()[r.feature])) return { status: 404, json: { error: NOT_FOUND } };
+      if (!featureVisible(r.feature, me, currentFeatures()[r.feature])) return { status: 404, json: { error: NOT_FOUND } };
+      if (r.need && !can(role, r.need)) {
+        // The stock shop (December 2026, production's lib/stock-route.ts): someone who can see the shop but asks for more
+        // than their role allows is told so plainly. Everywhere else a missing permission stays a 404.
+        if (r.feature === "stock-shop" && can(role, "stock:flag")) return { status: 403, json: { error: STOCK_NOT_YOUR_ROLE } };
+        return { status: 404, json: { error: NOT_FOUND } };
+      }
     }
     if (r.need && !can(currentRole(), r.need)) return { status: 403, json: { error: NOT_YOUR_ROLE } };
     const params = Object.fromEntries(r.keys.map((k, i) => [k, decodeURIComponent(m[i + 1])]));

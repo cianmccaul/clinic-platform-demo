@@ -2,7 +2,7 @@
  * Step 1 of the booking page as dropdowns: the clinic's own menu, in its own
  * order and words, over the diary system's appointment types.
  *
- *   Physiotherapy → New Patient / Return Patient → the appointments
+ *   Physiotherapy → General Physio / Pediatric Physio → New Patient / Return Patient → the appointments
  *   Massage → New Patient / Return Patient → How long?
  *   Podiatry ↗ booked with a partner clinic
  *
@@ -61,8 +61,11 @@ export type ExternalArea = { name: string; url: string; site: string };
 export const PHYSIO = "Physiotherapy";
 export const MASSAGE = "Massage";
 export const AREA_ORDER = [PHYSIO, MASSAGE] as const;
-/** Areas split into kinds first (none at this clinic; a bigger one has "General Physio", "Women's Health Physio"…). */
-const SUB_ORDER: string[] = [];
+/** Physiotherapy is split into kinds first, as in production (which also has Women's Health and Scoliosis tabs). */
+export const GENERAL_PHYSIO = "General Physio";
+/** Pediatric physio: its own tab next to General Physio, asking New / Return like it (December 2026). */
+export const PEDIATRIC = "Pediatric Physio";
+const SUB_ORDER: string[] = [GENERAL_PHYSIO, PEDIATRIC];
 export const OTHER_AREA = "Other";
 export const OTHER_OPTION = "Other appointments";
 /** Reception only: treatments that can't be booked online, grouped at the end of their area. */
@@ -96,21 +99,26 @@ const BOTH: Visit[] = ["new", "returning"];
 
 export const MENU: Line[] = [
   // Physiotherapy → New Patient
-  { name: /^Physiotherapy - New Patient\b/i, area: PHYSIO, for: NEW, path: ["Physiotherapy assessment (60mins)"] },
+  { name: /^Physiotherapy - New Patient\b/i, area: PHYSIO, sub: GENERAL_PHYSIO, for: NEW, path: ["Physiotherapy assessment (60mins)"] },
   // Physiotherapy → Return Patient
-  { name: /^Physiotherapy - Returning Patient$/i, area: PHYSIO, for: RET, path: ["Standard appointment (45mins)"] },
-  { name: /^Physiotherapy - Returning Patient \(30/i, area: PHYSIO, for: RET, path: ["Shorter follow-up (30mins)"] },
+  { name: /^Physiotherapy - Returning Patient$/i, area: PHYSIO, sub: GENERAL_PHYSIO, for: RET, path: ["Standard appointment (45mins)"] },
+  { name: /^Physiotherapy - Returning Patient \(30/i, area: PHYSIO, sub: GENERAL_PHYSIO, for: RET, path: ["Shorter follow-up (30mins)"] },
   // Shockwave and laser, each on its own or with physio (17 Nov 2026, as in production): one dropdown per machine.
-  { name: /^Shockwave Only\b/i, area: PHYSIO, for: RET, path: [MACHINE, SHOCK, "Shockwave only (15mins)"], notInFrom: true },
-  { name: /^Physiotherapy with Shockwave - Returning Patient \(30/i, area: PHYSIO, for: RET, path: [MACHINE, SHOCK, "Physio + Shockwave (30mins)"] },
-  { name: /^Physiotherapy with Shockwave - Returning Patient$/i, area: PHYSIO, for: RET, path: [MACHINE, SHOCK, "Physio + Shockwave (45mins)"] },
-  { name: /^Laser Only\b/i, area: PHYSIO, for: RET, path: [MACHINE, LASER, "Laser only (20mins)"], notInFrom: true },
-  { name: /^Physiotherapy with Laser - Returning Patient \(30/i, area: PHYSIO, for: RET, path: [MACHINE, LASER, "Physio + Laser (30mins)"] },
-  { name: /^Physiotherapy with Laser - Returning Patient$/i, area: PHYSIO, for: RET, path: [MACHINE, LASER, "Physio + Laser (45mins)"] },
+  { name: /^Shockwave Only\b/i, area: PHYSIO, sub: GENERAL_PHYSIO, for: RET, path: [MACHINE, SHOCK, "Shockwave only (15mins)"], notInFrom: true },
+  { name: /^Physiotherapy with Shockwave - Returning Patient \(30/i, area: PHYSIO, sub: GENERAL_PHYSIO, for: RET, path: [MACHINE, SHOCK, "Physio + Shockwave (30mins)"] },
+  { name: /^Physiotherapy with Shockwave - Returning Patient$/i, area: PHYSIO, sub: GENERAL_PHYSIO, for: RET, path: [MACHINE, SHOCK, "Physio + Shockwave (45mins)"] },
+  { name: /^Laser Only\b/i, area: PHYSIO, sub: GENERAL_PHYSIO, for: RET, path: [MACHINE, LASER, "Laser only (20mins)"], notInFrom: true },
+  { name: /^Physiotherapy with Laser - Returning Patient \(30/i, area: PHYSIO, sub: GENERAL_PHYSIO, for: RET, path: [MACHINE, LASER, "Physio + Laser (30mins)"] },
+  { name: /^Physiotherapy with Laser - Returning Patient$/i, area: PHYSIO, sub: GENERAL_PHYSIO, for: RET, path: [MACHINE, LASER, "Physio + Laser (45mins)"] },
   // For everyone, so it's listed under both answers
-  { name: /^Running Assessment\b/i, area: PHYSIO, for: BOTH, path: ["Running assessment (60mins)"] },
+  { name: /^Running Assessment\b/i, area: PHYSIO, sub: GENERAL_PHYSIO, for: BOTH, path: ["Running assessment (60mins)"] },
   // Club members' reduced rate: its own choice, last in Return Patient, left out of the "From" price
-  { name: /^Club Member Physio\b/i, area: PHYSIO, for: RET, path: [CLUB], notInFrom: true },
+  { name: /^Club Member Physio\b/i, area: PHYSIO, sub: GENERAL_PHYSIO, for: RET, path: [CLUB], notInFrom: true },
+  // Physiotherapy → Pediatric Physio: New / Return like General Physio. Names with "paediatric"/"pediatric" plus "new",
+  // or plus "return"/"follow-up"; one saying neither is for everyone, with no New / Return question.
+  { name: /^(?=.*p(a)?ediatric)(?=.*\bnew\b)/i, area: PHYSIO, sub: PEDIATRIC, for: NEW, path: ["New Patient"] },
+  { name: /^(?=.*p(a)?ediatric)(?=.*\b(return|returning|follow[\s-]?up)\b)/i, area: PHYSIO, sub: PEDIATRIC, for: RET, path: ["Return Patient"] },
+  { name: /^(?=.*p(a)?ediatric)(?!.*\b(new|return|returning|follow[\s-]?up)\b)/i, area: PHYSIO, sub: PEDIATRIC, path: ["Pediatric Physio"] },
   // Massage
   { name: /^Sports Massage - New Patient\b/i, area: MASSAGE, for: NEW, path: [SPORTS, "60mins"] },
   { name: /^Sports Massage - Returning Patient\b/i, area: MASSAGE, for: RET, path: [SPORTS, "60mins"] },
@@ -126,7 +134,7 @@ const KIND_LABELS: Record<(typeof MENU_KINDS)[number], { label: string; detail: 
 
 // For types the list doesn't mention: which area they belong to (by category).
 const AREA_RULES: { area: string; test: RegExp }[] = [
-  { area: PHYSIO, test: /physio|shockwave|laser/i },
+  { area: PHYSIO, test: /physio|shockwave|laser|p(a)?ediatric/i },
   { area: MASSAGE, test: /massage/i },
 ];
 
@@ -160,7 +168,7 @@ function placeAll<T extends MenuType>(t: T): Item<T>[] {
   // Not on the clinic's list: shown under "Other appointments" in its area, never hidden.
   const category = clean(t.category);
   const area = AREA_RULES.find((r) => r.test.test(category))?.area ?? OTHER_AREA;
-  const sub = area;
+  const sub = area !== PHYSIO ? area : /p(a)?ediatric/i.test(category) || /p(a)?ediatric/i.test(name) ? PEDIATRIC : GENERAL_PHYSIO;
   const v = visitOf(name);
   const bucket = t.notOnline ? PHONE_ONLY_OPTION : OTHER_OPTION;
   return [{ t, area, sub, for: v ? [v] : null, path: area === OTHER_AREA ? [name] : [bucket, name], notInFrom: true, beside: false, other: !t.notOnline, order: t.notOnline ? 20_000 : 10_000 }];

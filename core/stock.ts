@@ -373,6 +373,20 @@ export const thumbFormat = (pngBytes: number): "image/png" | "image/webp" => (pn
 
 /** "© Clinic Supplies Co, via link": the credit shown under every supplier photo. */
 export const imageCredit = (supplierName: string) => `© ${supplierName}, via link`;
+export const uploadCredit = (staffName: string) => `Uploaded by ${staffName}`;
+
+/** Upload a picture: PNG, JPEG or WebP up to 5 MB, told apart by the file's first bytes (never its name or the browser's word). No SVG. */
+export const UPLOAD_MAX_BYTES = 5 * 1024 * 1024;
+export function sniffImage(b: Uint8Array): "image/png" | "image/jpeg" | "image/webp" | null {
+  const at = (i: number, ...v: number[]) => v.every((x, j) => b[i + j] === x);
+  if (at(0, 0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a)) return "image/png";
+  if (at(0, 0xff, 0xd8, 0xff)) return "image/jpeg";
+  if (at(0, 0x52, 0x49, 0x46, 0x46) && at(8, 0x57, 0x45, 0x42, 0x50)) return "image/webp"; // RIFF....WEBP
+  return null;
+}
+
+/** A picture link the site wouldn't hand over (403, 503, a bot check, or a dropped connection). */
+export const PICTURE_BLOCKED = "That site wouldn't let the Hub fetch the picture. Save it and use Upload a picture instead.";
 
 // ---------------------------------------------------------------- status chips
 

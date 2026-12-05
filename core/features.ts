@@ -65,6 +65,15 @@ export type FeatureInfo = {
 /** Newest first: add new features at the top. */
 export const FEATURES = [
   {
+    key: "reception-tv",
+    name: "Reception TV",
+    what: "The waiting-room TV as a calm slideshow: the clinic's own slides, a welcome with the time and weather, the next free appointments with a QR code to book, the award, and Google reviews. Under Clinic › Reception TV.",
+    forWho: ["owners", "patients"],
+    why: "Patients waiting see what else Northbank offers and how to book it, from a screen that runs itself.",
+    href: "/dashboard/tv",
+    shot: "/whats-new/reception-tv.png",
+  },
+  {
     key: "stock-shop",
     name: "Stock shop",
     what: "Clinic supplies in one place: paste a supplier link to add an item, tap Running low or We're out, log deliveries, and count the cupboard from a phone. Under Clinic › Stock shop.",

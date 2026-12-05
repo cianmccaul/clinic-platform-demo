@@ -33,6 +33,9 @@ export const TYPES: DemoType[] = [
   { id: "211", name: "Physiotherapy with Shockwave - Returning Patient (30 mins)", category: "Physiotherapy", duration_in_minutes: 30, priceEUR: 75, show_in_online_bookings: true, description: "A shorter follow-up with shockwave therapy." },
   { id: "212", name: "Laser Only - Returning Patient (20 mins)", category: "Physiotherapy", duration_in_minutes: 20, priceEUR: 45, show_in_online_bookings: true, description: "A laser session on its own, for patients part-way through a course." },
   { id: "213", name: "Physiotherapy with Laser - Returning Patient (30 mins)", category: "Physiotherapy", duration_in_minutes: 30, priceEUR: 70, show_in_online_bookings: true, description: "A shorter follow-up with laser therapy." },
+  // Pediatric physio (December 2026, as in production): its own tab under Physiotherapy, asking New / Return.
+  { id: "215", name: "Pediatric Physio - New Patient", category: "Physiotherapy", duration_in_minutes: 45, priceEUR: 75, show_in_online_bookings: true, description: "A first visit for a child or teenager, with a parent or guardian: an assessment and a plan, with play-based treatment." },
+  { id: "216", name: "Pediatric Physio - Return Patient", category: "Physiotherapy", duration_in_minutes: 30, priceEUR: 60, show_in_online_bookings: true, description: "A follow-up for a child or teenager already seeing our pediatric physio." },
   { id: "214", name: "Club Member Physio - Returning Patient (30 mins)", category: "Physiotherapy", duration_in_minutes: 30, priceEUR: 45, show_in_online_bookings: true, description: "Northbank's reduced rate for members of local sports clubs. Bring your membership card." },
 ];
 
@@ -87,6 +90,13 @@ export const PRACTITIONERS: DemoPractitioner[] = [
     show_in_online_bookings: true, offers: ["201", "202"],
     hours: { 2: ["09:00", "13:00"], 4: ["09:00", "13:00"] },
     account: null,
+  },
+  {
+    id: "106", first_name: "Eimear", last_name: "Doran", title: "Pediatric Physiotherapist",
+    description: "Eimear sees babies, children and teenagers, with a parent or guardian, after school and on Saturdays.\n\n**Special interests:** growing pains, sports injuries in young athletes, flat feet, posture.",
+    show_in_online_bookings: true, offers: ["215", "216"],
+    hours: { 2: ["14:00", "19:00"], 4: ["14:00", "19:00"], 6: ["09:00", "13:00"] },
+    account: "acct_demo_eimear",
   },
 ];
 

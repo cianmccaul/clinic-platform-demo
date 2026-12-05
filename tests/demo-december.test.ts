@@ -43,7 +43,8 @@ describe("feature switches and What's new", () => {
 
   test("Trying: owners only. On: Stock shop opens to reception and therapists, each with their own tabs", () => {
     const stock = (r: DemoRole) => navLabels(demoMe(r)).filter((l) => l.startsWith("Clinic"));
-    expect(stock("owner")).toHaveLength(4);
+    expect(stock("owner")).toHaveLength(5);
+    expect(stock("owner")).toContain("Clinic › Reception TV");
     expect(stock("admin")).toEqual([]);
     expect(stock("therapist")).toEqual([]);
     as("owner");
@@ -254,7 +255,8 @@ describe("the stock shop", () => {
     const diffs = call(db, "POST", "/api/staff/stock/count", { action: "finish", sessionId: s.id }).json.differences;
     expect(diffs.map((d: { itemId: string }) => d.itemId)).toEqual([b.id]);
     as("therapist");
-    expect(call(db, "POST", "/api/staff/stock/count", { action: "start", itemIds: [a.id] }).status).toBe(404);
+    // Someone who can see the shop but asks for more than their role allows is told so (December 2026: 403, not 404).
+    expect(call(db, "POST", "/api/staff/stock/count", { action: "start", itemIds: [a.id] }).status).toBe(403);
   });
 
   test("Paste link reads a sample supplier page, then the item is added with its picture; owners only", () => {
@@ -268,7 +270,7 @@ describe("the stock shop", () => {
     expect(item).toMatchObject({ imageUrl: "/stock/pillow.webp", supplierName: "MedStock", imageCredit: "drawn for the demo" });
     expect(call(db, "POST", "/api/staff/stock", { name: "x", packUnits: 1, vatBasis: "inc" }).json.error).toMatch(/pack size/);
     as("admin");
-    expect(call(db, "POST", "/api/staff/stock/import", { url: "https://x.example" }).status).toBe(404);
+    expect(call(db, "POST", "/api/staff/stock/import", { url: "https://x.example" }).status).toBe(403);
   });
 });
 

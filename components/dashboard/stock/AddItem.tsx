@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Notice } from "@/components/Brand";
-import { post, euro, useToast } from "./shared";
+import { PictureDrop, post, euro, uploadPicture, useToast } from "./shared";
 import type { Draft, VatBasis } from "@/core/stock";
 import type { Supplier } from "@/demo/server/stock";
 // Demo: the sample supplier pages (demo/server/stock-pages.ts). Nothing is fetched from the internet.
@@ -101,6 +101,7 @@ function Confirm({ got, onBack, onClose, onAdded }: { got: Imported; onBack: () 
   const [vatBasis, setVatBasis] = useState<VatBasis>(d.vatBasis);
   const [vatRate, setVatRate] = useState("");
   const [keepImage, setKeepImage] = useState(!!got.preview);
+  const [file, setFile] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const toast = useToast();
@@ -131,9 +132,12 @@ function Confirm({ got, onBack, onClose, onAdded }: { got: Imported; onBack: () 
         imageUrl: keepImage ? d.imageUrl : null,
         imported: d.source !== "manual",
       });
+      // The item is saved first; a picture that then fails to upload is said in the toast, and can be added from the item's page.
+      const uploadNote = file ? await uploadPicture(r.id, file).then(() => null, (e: Error) => `The picture wasn't added: ${e.message}`) : null;
       onAdded();
       onClose();
-      toast({ message: r.imageNote ? `${name} added. ${r.imageNote}` : `${name} added to the shop.` });
+      const note = uploadNote ?? r.imageNote;
+      toast({ message: note ? `${name} added. ${note}` : `${name} added to the shop.` });
     } catch (err: any) {
       setError(err.message);
     } finally {
@@ -156,6 +160,21 @@ function Confirm({ got, onBack, onClose, onAdded }: { got: Imported; onBack: () 
             <input type="checkbox" checked={keepImage} onChange={(e) => setKeepImage(e.target.checked)} /> Keep this picture (© {got.supplier?.name ?? d.hostname}, via link)
           </span>
         </label>
+      )}
+      {!got.preview && (
+        <div>
+          {d.linkOnly && <p className="stock-muted">Amazon pictures aren&apos;t copied. You can upload your own.</p>}
+          {file ? (
+            <p className="stock-muted">
+              Picture: {file.name}.{" "}
+              <button type="button" className="stock-btn" onClick={() => setFile(null)}>
+                Remove
+              </button>
+            </p>
+          ) : (
+            <PictureDrop busy={busy} onFile={setFile} />
+          )}
+        </div>
       )}
       <label>
         Name

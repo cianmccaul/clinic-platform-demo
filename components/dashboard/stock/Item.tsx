@@ -1,25 +1,30 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { Notice } from "@/components/Brand";
-import { DashLink } from "@/components/dashboard/hq";
-import { FlagButtons, PHOTO_CREDITS_URL, Photo, StatusLine, StockPage, VAT_WORD, euro, packLine, post, useNow, useToast, type ItemView } from "./shared";
+import { DashLink, useDashHref } from "@/components/dashboard/hq";
+import { useConfirm } from "@/components/dashboard/ConfirmDialog";
+import { FlagButtons, PHOTO_CREDITS_URL, Photo, PictureDrop, StatusLine, StockPage, VAT_WORD, creditLine, euro, isUploadCredit, packLine, post, uploadPicture, useNow, useToast, type ItemView } from "./shared";
 import { toBase, type StockRole, type VatBasis } from "@/core/stock";
 
 const KIND: Record<string, string> = { count: "Counted", delivery: "Delivery", low_tap: "Running low", out_tap: "We're out", adjustment: "Correction" };
 
 /**
  * One item, and the page a shelf QR code opens: on a phone, Running low / We're out are the first
- * thing under the name, big. Reception and owners also log deliveries here; owners change its details and picture.
+ * thing under the name, big. Reception and owners also log deliveries here; owners change its details and picture,
+ * and delete it (a soft delete: owners then see who deleted it, and Restore; anyone else "isn't in the shop any more").
  */
 export function Item({ id, role }: { id: string; role: StockRole }) {
   const [item, setItem] = useState<ItemView | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [gone, setGone] = useState(false);
   const now = useNow();
   const load = useCallback(async () => {
     try {
       const res = await fetch(`/api/staff/stock/${encodeURIComponent(id)}`, { cache: "no-store" });
       const j = await res.json().catch(() => ({}));
+      if (res.status === 410) return setGone(true);
       if (!res.ok) throw new Error(j.error || "Couldn't load this item.");
       setItem(j.item);
     } catch (e: any) {
@@ -35,12 +40,22 @@ export function Item({ id, role }: { id: string; role: StockRole }) {
       <p>
         <DashLink href="/dashboard/stock">← Stock shop</DashLink>
       </p>
+      {gone && (
+        <div className="stock-empty">
+          <h2>This item isn&apos;t in the shop any more</h2>
+          <p>An owner took it out. If the shelf still has some, tell an owner so they can bring it back.</p>
+          <DashLink className="stock-btn" href="/dashboard/stock">
+            Go to the stock shop
+          </DashLink>
+        </div>
+      )}
       {error && (
         <Notice tone="error">
           <p>{error}</p>
         </Notice>
       )}
-      {!item && !error && <p className="stock-muted">Loading…</p>}
+      {!item && !error && !gone && <p className="stock-muted">Loading…</p>}
+      {item?.deleted && role === "owner" && <Deleted item={item} onChange={load} />}
       {item && (
         <>
           <article className="stock-card" aria-label={item.name}>
@@ -50,7 +65,13 @@ export function Item({ id, role }: { id: string; role: StockRole }) {
               <p className="stock-line">{packLine(item)}</p>
               {item.imageCredit && (
                 <p className="stock-line">
-                  Image {item.imageCredit} · <a href={PHOTO_CREDITS_URL}>Photo credits</a>
+                  {creditLine(item.imageCredit)}
+                  {!isUploadCredit(item.imageCredit) && (
+                    <>
+                      {" "}
+                      · <a href={PHOTO_CREDITS_URL}>Photo credits</a>
+                    </>
+                  )}
                 </p>
               )}
               {item.priceCents != null && (
@@ -62,9 +83,13 @@ export function Item({ id, role }: { id: string; role: StockRole }) {
               <StatusLine item={item} now={now} />
             </div>
           </article>
-          <FlagButtons item={item} onChange={load} big />
-          {role !== "therapist" && <Delivery item={item} onChange={load} />}
-          {role === "owner" && <Settings item={item} onChange={load} />}
+          {!item.deleted && (
+            <>
+              <FlagButtons item={item} onChange={load} big />
+              {role !== "therapist" && <Delivery item={item} onChange={load} />}
+              {role === "owner" && <Settings item={item} onChange={load} />}
+            </>
+          )}
           <section className="stock-panel" aria-labelledby="history">
             <h2 id="history">History</h2>
             {item.history.length === 0 ? (
@@ -85,6 +110,39 @@ export function Item({ id, role }: { id: string; role: StockRole }) {
         </>
       )}
     </StockPage>
+  );
+}
+
+const day = (iso: string) => new Date(iso).toLocaleDateString("en-IE", { timeZone: "Europe/Dublin", day: "numeric", month: "long", year: "numeric" });
+
+/** Owners, on a deleted item: who deleted it and when, and Restore. */
+function Deleted({ item, onChange }: { item: ItemView; onChange: () => void }) {
+  const toast = useToast();
+  const [busy, setBusy] = useState(false);
+  const restore = async () => {
+    setBusy(true);
+    try {
+      await post(`/api/staff/stock/${item.id}/restore`);
+      onChange();
+      toast({ message: `${item.name} is back in the shop.` });
+    } catch (e: any) {
+      toast({ message: e.message });
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <Notice
+      tone="warning"
+      actions={
+        <button type="button" className="stock-btn stock-btn-primary" disabled={busy} onClick={restore} data-preview-write>
+          Restore
+        </button>
+      }>
+      <p>
+        This item was deleted on {day(item.deleted!.at)} by {item.deleted!.by}.
+      </p>
+    </Notice>
   );
 }
 
@@ -145,9 +203,12 @@ function Delivery({ item, onChange }: { item: ItemView; onChange: () => void }) 
   );
 }
 
-/** Owners: the item's details and picture (Replace from a link, or Remove). Every change is in the audit log. */
+/** Owners: the item's details and picture (Upload, Replace from a link, or Remove), and Delete. Every change is in the audit log. */
 function Settings({ item, onChange }: { item: ItemView; onChange: () => void }) {
   const toast = useToast();
+  const router = useRouter();
+  const href = useDashHref();
+  const [confirm, confirmDialog] = useConfirm();
   const [f, setF] = useState({
     name: item.name,
     category: item.category,
@@ -170,6 +231,25 @@ function Settings({ item, onChange }: { item: ItemView; onChange: () => void }) 
     } catch (err: any) {
       toast({ message: err.message });
     } finally {
+      setBusy(false);
+    }
+  };
+  const remove = async () => {
+    const yes = await confirm({
+      title: `Delete ${item.name}?`,
+      message: "It disappears from the shop, Due soon, Count, Basket and shelf labels. Its history is kept for the records.",
+      confirmLabel: "Delete",
+      cancelLabel: "Keep it",
+    });
+    if (!yes) return;
+    setBusy(true);
+    try {
+      await post(`/api/staff/stock/${item.id}`, undefined, "DELETE");
+      // The shop page shows "[name] deleted · Undo" (components/dashboard/stock/Shop.tsx).
+      sessionStorage.setItem("stock:deleted", JSON.stringify({ id: item.id, name: item.name }));
+      router.push(href("/dashboard/stock"));
+    } catch (err: any) {
+      toast({ message: err.message });
       setBusy(false);
     }
   };
@@ -256,11 +336,13 @@ function Settings({ item, onChange }: { item: ItemView; onChange: () => void }) 
         </div>
       </form>
       <h2 style={{ marginTop: 20 }}>Picture</h2>
-      {item.linkOnly ? (
-        <p className="stock-muted">Amazon items never store a picture.</p>
-      ) : (
+      <p className="stock-muted">
+        {item.hasImage ? `${creditLine(item.imageCredit ?? "© supplier, via link")}.` : "No picture."} One small copy is kept, seen only by staff.
+      </p>
+      {item.linkOnly && <p className="stock-muted">Amazon pictures aren&apos;t copied. You can upload your own.</p>}
+      <PictureDrop busy={busy} onFile={(file) => run(() => uploadPicture(item.id, file), "Picture uploaded.")} />
+      {!item.linkOnly && (
         <form className="stock-form" onSubmit={(e) => (e.preventDefault(), run(() => post(`/api/staff/stock/${item.id}/image`, { imageUrl }), "Picture replaced."))}>
-          <p className="stock-muted">{item.hasImage ? `Image ${item.imageCredit ?? "© supplier, via link"}.` : "No picture."} One small copy is kept, seen only by staff.</p>
           <label>
             Replace with the picture at this link
             <input type="url" placeholder="https://clinicsupplies.example/cdn/box.svg" value={imageUrl} onChange={(e) => setImageUrl(e.target.value)} required />
@@ -269,14 +351,22 @@ function Settings({ item, onChange }: { item: ItemView; onChange: () => void }) 
             <button type="submit" className="stock-btn" disabled={busy}>
               Replace
             </button>
-            {item.hasImage && (
-              <button type="button" className="stock-btn" disabled={busy} onClick={() => run(() => post(`/api/staff/stock/${item.id}/image`, undefined, "DELETE"), "Picture removed.")}>
-                Remove
-              </button>
-            )}
           </div>
         </form>
       )}
+      {item.hasImage && (
+        <div className="stock-actions">
+          <button type="button" className="stock-btn" disabled={busy} onClick={() => run(() => post(`/api/staff/stock/${item.id}/image`, undefined, "DELETE"), "Picture removed.")}>
+            Remove picture
+          </button>
+        </div>
+      )}
+      <div className="stock-danger-zone">
+        <button type="button" className="stock-btn stock-btn-danger" disabled={busy} onClick={remove}>
+          Delete item
+        </button>
+      </div>
+      {confirmDialog}
     </section>
   );
 }

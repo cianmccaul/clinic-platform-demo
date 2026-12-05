@@ -67,7 +67,7 @@ export const RETURNING_EMAIL = "maeve.lynch@example.com";
 export const HINTS: Hint[] = [
   {
     id: "book", path: "/", title: "Try booking an appointment",
-    text: "Open Physiotherapy, then Return Patient, and pick a time. On Your details, choose \"Use my details on file\" to skip the form as a returning patient. Or try Massage, Return Patient, with Lucy Chen: her return patients book without paying, so the last step is \"Review and confirm\" with nothing to pay online.",
+    text: "Open Physiotherapy, General Physio, then Return Patient, and pick a time. (Pediatric Physio, next to it, asks the same New / Return question.) On Your details, choose \"Use my details on file\" to skip the form as a returning patient. Or try Massage, Return Patient, with Lucy Chen: her return patients book without paying, so the last step is \"Review and confirm\" with nothing to pay online.",
     fills: [
       { label: `Use ${RETURNING_EMAIL}`, selector: "#returning-email", value: RETURNING_EMAIL },
       { label: `Use ${DEMO_EMAIL}`, selector: "#returning-email", value: DEMO_EMAIL },
