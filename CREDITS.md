@@ -99,15 +99,15 @@ Inter, by Rasmus Andersson and the Inter Project Authors, under the SIL Open Fon
 
 ## Reception TV pictures
 
-The six built-in picture slides (`public/tv-slides/1.jpg` to `6.jpg`, 1920 × 1080) are each a navy panel with a headline beside a free photo. The panels, headlines and layout were made for this demo by `scripts/tv-slides/make.cjs`. The photos are public domain (CC0 1.0), from rawpixel's public-domain collection, found through [Openverse](https://openverse.org). None shows a real clinic, brand or patient of the demo, and no-one in them is connected to Northbank, which is fictional.
+The six built-in picture slides (`public/tv-slides/1.jpg` to `6.jpg`, 1920 × 1080) are each a navy panel with a headline beside a free photo. The panels, headlines and layout were made for this demo by `scripts/tv-slides/make.cjs`. The photos are public domain (CC0 1.0), from rawpixel's public-domain collection, found through [Openverse](https://openverse.org). They were chosen to show no logos, brand marks or printed words (two first picks were swapped for this: a shoe with a sportswear logo and a clinic photo with a branded knee sleeve). None shows a real clinic, and no-one in them is connected to Northbank, which is fictional.
 
 | Slide | Photo | Source | Licence |
 | --- | --- | --- | --- |
-| `1.jpg` Back to running | *Physiotherapy hospital* | [rawpixel.com/image/6038567](https://www.rawpixel.com/image/6038567/photo-image-public-domain-house-person) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| `1.jpg` Back to running | *Jogging forest* | [rawpixel.com/image/6032727](https://www.rawpixel.com/image/6032727/photo-image-public-domain-trees-green) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
 | `2.jpg` Sports massage | *Massage Therapy* | [rawpixel.com/image/5969862](https://www.rawpixel.com/image/5969862/massage-therapy) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
 | `3.jpg` Pediatric physio | *Kids running forest* | [rawpixel.com/image/6032687](https://www.rawpixel.com/image/6032687/photo-image-public-domain-kids-person) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
 | `4.jpg` Keep moving | *Free old couple walking together* | [rawpixel.com/image/5903561](https://www.rawpixel.com/image/5903561/photo-image-public-domain-free-couple) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
-| `5.jpg` Stretch it out | *Runner stretching* | [rawpixel.com/image/6041955](https://www.rawpixel.com/image/6041955/runner-stretching-free-public-domain-cc0-photo) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| `5.jpg` Stretch it out | *Yoga Stretch* | [rawpixel.com/image/5970308](https://www.rawpixel.com/image/5970308/yoga-stretch) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
 | `6.jpg` Book online | *Free woman cycling countryside photo* | [rawpixel.com/image/5917609](https://www.rawpixel.com/image/5917609/image-public-domain-person-woman) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
 
 CC0 asks for no credit; it's given here anyway. The photos were used at the 1,024-pixel width rawpixel serves without an account, so they are a little soft on a large screen. A sharper copy saved over the same file names needs nothing else changed.

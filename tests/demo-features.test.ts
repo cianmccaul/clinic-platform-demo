@@ -7,7 +7,7 @@ import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, test } from "vitest";
 import { displayCode } from "@/core/vouchers";
-import { ALL_GUIDES, resolveShots, shotIdsIn } from "@/core/guides/catalog";
+import { ALL_GUIDES, findGuide, resolveShots, shotIdsIn } from "@/core/guides/catalog";
 import { plainText } from "@/core/guides/inline";
 import { SHOTS } from "@/core/guides/shots";
 import { HINTS, NAV, PORTFOLIO_URL, currentHref, hintFor } from "@/demo/nav";
@@ -260,7 +260,12 @@ describe("the demo's navigation, hints and help centre", () => {
 
   test("every hint has a unique id, and its next step is a page of the demo", () => {
     expect(new Set(HINTS.map((h) => h.id)).size).toBe(HINTS.length);
-    for (const h of HINTS) if (h.next) expect(existsSync(join(process.cwd(), "app", h.next.href, "page.tsx")), `${h.id} → ${h.next.href}`).toBe(true);
+    // A page of the demo, or a help-centre guide that exists (/dashboard/help/<slug>).
+    const isPage = (href: string) => {
+      const guide = href.match(/^\/(?:dashboard\/)?help\/([a-z0-9-]+)$/);
+      return guide ? !!findGuide(guide[1]) : existsSync(join(process.cwd(), "app", href, "page.tsx"));
+    };
+    for (const h of HINTS) if (h.next) expect(isPage(h.next.href), `${h.id} → ${h.next.href}`).toBe(true);
     expect(hintFor("/manage")?.fills?.[0].value).toBe(DEMO_PATIENT.email);
     expect(hintFor("/dashboard/appointments")?.id).toBe("lookup");
     expect(hintFor("/dashboard/help/waitlist")?.id).toBe("staff-help");

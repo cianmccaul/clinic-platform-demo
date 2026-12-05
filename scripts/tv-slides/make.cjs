@@ -3,19 +3,19 @@ const fs = require("fs");
 /**
  * Draws the reception TV's six built-in picture slides (public/tv-slides/1.jpg to 6.jpg): a navy panel with the headline,
  * and a free photo (CC0, see CREDITS.md) on the right, 1920 x 1080 JPEG.
- * Usage: download the six photos named in CREDITS.md into a folder as physio.webp, massage.webp, kids.webp, couple.webp,
- * runner.webp and cycling.webp, then: node scripts/tv-slides/make.cjs <that folder>
+ * Usage: download the six photos named in CREDITS.md into a folder as run.webp, massage.webp, kids.webp, couple.webp,
+ * yoga.webp and cycling.webp, then: node scripts/tv-slides/make.cjs <that folder>
  */
 const path = require("path");
 const dir = path.resolve(process.argv[2] || ".");
 const outDir = path.resolve(__dirname, "../../public/tv-slides");
 fs.copyFileSync(path.resolve(__dirname, "../../public/northbank-wordmark-dark.svg"), `${dir}/northbank-wordmark-dark.svg`);
 const S = [
-  ["physio", "Back to running", "Rehab that gets you back to the miles you love.", "50% 100%"],
+  ["run", "Back to running", "Rehab that gets you back to the miles you love.", "50% 50%"],
   ["massage", "Sports massage", "Loosen up after training, or before the big day.", "40% 50%"],
   ["kids", "Pediatric physio", "Gentle, playful physio for children and teens.", "60% 60%"],
   ["couple", "Keep moving", "Strength and balance classes for every age.", "45% 55%"],
-  ["runner", "Stretch it out", "Ask your therapist for a plan to take home.", "30% 50%"],
+  ["yoga", "Stretch it out", "Ask your therapist for a plan to take home.", "55% 50%"],
   ["cycling", "Book online", "Any hour, on your phone, in under a minute.", "55% 45%"],
 ];
 const html = (p, h, line, pos) => `<!doctype html><html><head><style>

@@ -195,7 +195,7 @@ export const HINTS: Hint[] = [
   },
   {
     id: "whats-new", path: "/dashboard/whats-new", roles: ["owner"], title: "Try turning Stock shop on, then switch to Reception",
-    text: "New features arrive here first. Off: nobody sees it. Trying: only owners. On: everyone it's for, each with their own view. Stock shop and the Weekly numbers start on Trying. Set Stock shop to On, then switch to Reception: Clinic › Stock shop appears in Joan's sidebar, with her own view (no prices).",
+    text: "New features arrive here first. Off: nobody sees it. Trying: only owners. On: everyone it's for, each with their own view. Reception TV, Stock shop and the Weekly numbers start on Trying. Set Stock shop to On, then switch to Reception: Clinic › Stock shop appears in Joan's sidebar, with her own view (no prices).",
     switchTo: { role: "admin", label: "Switch to Reception" },
     next: { label: "Open the Stock shop", href: "/dashboard/stock" },
   },
@@ -213,6 +213,11 @@ export const HINTS: Hint[] = [
     id: "weekly-therapists", path: "/dashboard/weekly/therapists", roles: ["owner"], title: "One therapist has a follow-up problem",
     text: "Mark Ryan's first visits rebook well, but his patients cancel later and don't come back: a red CDNR, \"Follow-up problem\", and in the Months view a low PVA. Scroll right for each therapist's three 8-week trend lines.",
     next: { label: "Back to What's new", href: "/dashboard/whats-new" },
+  },
+  {
+    id: "reception-tv", path: "/dashboard/tv", roles: ["owner"], title: "Try opening the TV, then press Next from the dashboard",
+    text: "Press \"Open the TV in a new tab\" and click Start display there. Come back here and press Next, Pause, or tap a slide: the other tab follows within a second. The real Hub does this across devices, from a phone to the TV on the wall; the demo does it between tabs in this browser. Switch the radio on under Radio and Save: it plays a bundled public-domain recording, never a real station.",
+    next: { label: "Read the Reception TV guide", href: "/dashboard/help/reception-tv" },
   },
   {
     id: "stock-owner", path: "/dashboard/stock", exact: true, roles: ["owner"], title: "Try the stock shop",

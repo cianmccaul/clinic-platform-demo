@@ -325,7 +325,8 @@ console.log("December: rent statements, weekly numbers, What's new, clock in (de
 
 await visit("desktop", async (page, snap) => {
   await page.goto(`${BASE}/dashboard/whats-new`);
-  const card = page.locator("article.hq-feature").first();
+  // The Stock shop's card (the guide's words describe it), wherever it is in the list.
+  const card = page.locator("article.hq-feature").filter({ has: page.getByRole("heading", { name: "Stock shop", exact: true }) }).first();
   await card.waitFor();
   await snap("whats-new", [[card.locator("fieldset.hq-switch"), "Off, Trying (owners only) or On (everyone it's for)"]], { top: card });
 
@@ -392,6 +393,36 @@ await visit("phone", async (page, snap) => {
   await snap("stock-count", [[num, "How many there are"], [button(page, /^Next item/), "Saved as you go"]], { top: page.locator(".stock-count") });
 }, { role: "admin", features: STOCK_ON });
 
+console.log("December: Reception TV (desktop, owner), with the TV in a second tab");
+
+await visit("desktop", async (page, snap) => {
+  await page.goto(`${BASE}/dashboard/tv`);
+  await page.locator(".tva-slides li").first().waitFor();
+  await snap("tv-slides", [[page.locator(".tva-drop"), "Drop pictures here"], [page.locator(".tva-slides li").nth(1).locator(".tva-acts"), "Move, switch off, or More for seconds and dates"]], { top: page.locator("#tva-slides") });
+  // The radio on (as its Save would), then the TV opened from the remote's own button, in a second tab.
+  await page.evaluate(async () => {
+    const s = (await (await fetch("/api/staff/tv")).json()).settings;
+    await fetch("/api/staff/tv", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "settings", settings: { ...s, radio: { ...s.radio, enabled: true, volume: 40 } } }) });
+  });
+  await page.reload();
+  const open = page.locator("a.btn", { hasText: "Open the TV" });
+  await open.waitFor();
+  const [tv] = await Promise.all([page.context().waitForEvent("page"), open.click()]);
+  await tv.setViewportSize({ width: 1040, height: 585 });
+  await button(tv, "Start display").click();
+  await page.bringToFront();
+  const next = page.locator(".tvr-tile", { hasText: "Next free appointments" });
+  await next.waitFor();
+  await page.locator(".tvr-now .tva-name", { hasText: /Welcome|Back to running|Sports|Next/ }).waitFor({ timeout: 20_000 });
+  await next.click();
+  await page.locator(".tvr-now .tva-name", { hasText: "Next free appointments" }).waitFor({ timeout: 20_000 });
+  await page.locator(".tvr-radio .tva-name", { hasText: "Northbank Calm" }).waitFor({ timeout: 20_000 });
+  await snap("tv-remote", [[page.locator(".tvr-now"), "What the TV is showing now"], [page.locator(".tvr-pad"), "Back, Pause or Play, and Next work the TV"]], { top: page.locator(".tvr-now") });
+  await tv.bringToFront();
+  await tv.waitForTimeout(1500);
+  await capture(tv, "desktop", "tv-screen", [], {});
+});
+
 console.log("December: return patients with nothing to pay");
 
 await visit("phone", async (page, snap) => {
@@ -430,7 +461,8 @@ await visit("desktop", async (page, snap) => {
 
 // What's new's cards: a real picture of each feature that has a page, from this demo.
 console.log("What's new cards");
-const CARDS = { "stock-shop": "/dashboard/stock", "weekly-numbers": "/dashboard/weekly", "weekly-numbers-therapists": "/dashboard/weekly/therapists" };
+const CARDS = { "reception-tv": "/dashboard/tv", "stock-shop": "/dashboard/stock", "weekly-numbers": "/dashboard/weekly", "weekly-numbers-therapists": "/dashboard/weekly/therapists" };
+const READY = { "/dashboard/tv": ".tva-preview .tv-slide.on", "/dashboard/stock": ".stock-card" };
 mkdirSync(join(ROOT, "public", "whats-new"), { recursive: true });
 for (const [key, path] of Object.entries(CARDS)) {
   const context = await browser.newContext({ viewport: { width: 1560, height: 560 }, deviceScaleFactor: 1, reducedMotion: "reduce", colorScheme: "light" });
@@ -438,9 +470,10 @@ for (const [key, path] of Object.entries(CARDS)) {
   await context.addInitScript((css) => document.addEventListener("DOMContentLoaded", () => document.head.appendChild(Object.assign(document.createElement("style"), { textContent: css }))), HIDE);
   const page = await context.newPage();
   await page.goto(`${BASE}${path}`);
-  await page.locator(path === "/dashboard/stock" ? ".stock-card" : "table").first().waitFor();
+  await page.locator(READY[path] ?? "table").first().waitFor();
   await page.waitForTimeout(900);
-  if (path !== "/dashboard/stock") await page.locator(path.endsWith("therapists") ? "#gt-ther" : "#gt-clinic").evaluate((el) => window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - 90));
+  if (path === "/dashboard/tv") await page.locator("#tva-preview").evaluate((el) => window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - 90));
+  if (path.startsWith("/dashboard/weekly")) await page.locator(path.endsWith("therapists") ? "#gt-ther" : "#gt-clinic").evaluate((el) => window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - 90));
   // The page itself, without the sidebar: the card shows what the feature looks like.
   await page.screenshot({ path: join(ROOT, "public", "whats-new", `${key}.png`), clip: await page.locator(".hq-main").evaluate((el) => { const r = el.getBoundingClientRect(); return { x: r.x, y: 0, width: r.width, height: Math.min(560, window.innerHeight) }; }) });
   console.log(`  whats-new/${key}.png`);

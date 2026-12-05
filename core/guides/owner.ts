@@ -80,6 +80,47 @@ export const OWNER_GUIDES: Guide[] = [
     ],
   },
   {
+    slug: "reception-tv",
+    audience: "owner",
+    title: "Reception TV: the waiting-room slideshow, its remote and radio",
+    summary: "Choose what the waiting-room TV shows, set it up once, then work it from your phone or the desk: Back, Pause, Next and the radio.",
+    updated: "2026-12-05",
+    blocks: [
+      { type: "text", text: "Under **Clinic**, open **Reception TV** (on **Trying** in What's new, so owners only for now). Everything here reaches the TV within a minute; you never touch the TV itself." },
+      {
+        type: "steps",
+        steps: [
+          {
+            text: "**Slides** lists what the TV shows, in order: the built-in slides (welcome with the clock and weather, the next free appointments with a QR code to book, the award and the clinic's numbers, a Google review) and your own pictures. Drop pictures in, move them with the arrows, switch any off, and under **More** give one its own seconds or dates to show it from and until.",
+            more: [
+              "16:9 pictures (1920×1080) fill the screen exactly; others are cropped to fit, and the page says so.",
+              "**Preview** above plays the slideshow exactly as the TV will, with **Back**, **Pause** and **Next**.",
+            ],
+            shot: { id: "tv-slides", alt: "The Slides list: each slide's picture, name, whether it's on, the up and down arrows, Switch off and More. The drop area and the first slide's arrows are marked." },
+          },
+          {
+            text: "**What the built-in slides say**: the welcome line, the award, up to four numbers, the reviews, which treatments show their next free time (up to 3), and the opening hours. Tick **Blank screen outside opening hours** and the screen goes dark when the clinic is closed.",
+          },
+          {
+            text: "Set up a TV once: **Add a screen**, then open its link on the TV's browser (or scan the QR code), and press **Start display**, or OK on the TV's remote. Each TV has its own link; **Remove screen** stops it working.",
+          },
+          {
+            text: "Then use the **remote** from any phone or computer: **Back**, **Pause**, **Next**, or tap a slide to show it now. It holds there until you press **Play** (or 15 minutes pass). **Showing now** says what's on the TV.",
+            more: ["While paused, nothing on the TV says so: it just stays on the slide."],
+            shot: { id: "tv-remote", alt: "A screen's remote, held on Next free appointments: Showing now, the Back, Play and Next buttons, the radio playing at 40% with its volume buttons, and the slides to tap. Showing now and the Back, Play and Next buttons are marked." },
+          },
+          {
+            text: "The **radio** stays off until you switch it on in **Radio**. Then the remote shows it playing, with **−** and **+** for the volume and **Radio off**. If it drops, the TV reconnects by itself.",
+            more: ["If the remote says **Press OK on the TV's remote once to allow sound**, the TV's browser won't play sound until someone presses a button: press OK once on the TV's own remote."],
+          },
+        ],
+      },
+      { type: "picture", shot: { id: "tv-screen", alt: "The reception TV showing the Next free appointments slide: three treatments with their next free time, and a QR code to book." }, caption: "What patients see: here, the next free appointments, straight from the diary." },
+      { type: "callout", tone: "info", title: "Try it in the demo", text: "Press **Open the TV in a new tab**, click **Start display** there, then come back and press **Next**: the other tab moves on. In the demo the remote works between tabs in the same browser; the real Hub does it across devices, from a phone to the TV on the wall. The radio plays a bundled public-domain piano recording under a made-up station name." },
+      { type: "callout", tone: "info", title: "Nothing private on the TV", text: "The TV's feed is built from a fixed list of what it may carry: slides, the clock, weather, opening hours, next free times and the words you typed. No patient, payment or diary detail can reach it." },
+    ],
+  },
+  {
     slug: "whats-new",
     audience: "owner",
     title: "What's new: trying a feature before everyone gets it",

@@ -345,11 +345,11 @@ export function TvAdmin() {
                 <div className="field-row" key={i}>
                   <div className="field">
                     <label htmlFor={`tva-v-${i}`}>Figure</label>
-                    <input id={`tva-v-${i}`} maxLength={10} placeholder="e.g. 13" value={s.numbers[i]?.value ?? ""} onChange={(e) => setN(i, "value", e.target.value)} />
+                    <input id={`tva-v-${i}`} maxLength={10} placeholder="e.g. 6" value={s.numbers[i]?.value ?? ""} onChange={(e) => setN(i, "value", e.target.value)} />
                   </div>
                   <div className="field">
                     <label htmlFor={`tva-l-${i}`}>Says</label>
-                    <input id={`tva-l-${i}`} maxLength={50} placeholder="e.g. specialists under one roof" value={s.numbers[i]?.label ?? ""} onChange={(e) => setN(i, "label", e.target.value)} />
+                    <input id={`tva-l-${i}`} maxLength={50} placeholder="e.g. therapists under one roof" value={s.numbers[i]?.label ?? ""} onChange={(e) => setN(i, "label", e.target.value)} />
                   </div>
                 </div>
               ))}
@@ -366,7 +366,7 @@ export function TvAdmin() {
                   </div>
                   <div className="field">
                     <label htmlFor={`tva-rn-${i}`}>Name</label>
-                    <input id={`tva-rn-${i}`} maxLength={40} placeholder="e.g. Sarah K." value={r.name} onChange={(e) => setS({ ...s, reviews: s.reviews.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)) })} />
+                    <input id={`tva-rn-${i}`} maxLength={40} placeholder="e.g. Aoife R." value={r.name} onChange={(e) => setS({ ...s, reviews: s.reviews.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)) })} />
                   </div>
                   <div className="field">
                     <span className="field-hint">&nbsp;</span>

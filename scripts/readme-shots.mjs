@@ -69,6 +69,20 @@ await shot("weekly-numbers.png", { path: "/dashboard/weekly", ready: "#gt-clinic
 await shot("weekly-therapists.png", { path: "/dashboard/weekly/therapists", ready: "#gt-ther", hideHint: true });
 await shot("stock-shop.png", { path: "/dashboard/stock", ready: ".stock-card img", features: STOCK_ON, hideHint: true });
 await shot("stock-shop-phone.png", { role: "therapist", viewport: PHONE, path: "/dashboard/stock", ready: ".stock-card img", features: STOCK_ON, hideHint: true });
+await shot("reception-tv.png", { path: "/dashboard/tv", ready: ".tvr-head" });
+// The TV itself, from the screen's own link, after Start display (the welcome slide, with the clock and weather).
+await shot("reception-tv-screen.png", {
+  viewport: { width: 1440, height: 810 },
+  path: "/dashboard/tv",
+  ready: ".tvr-head",
+  act: async (p) => {
+    const href = await p.locator("a.btn", { hasText: "Open the TV" }).getAttribute("href");
+    await p.goto(`${BASE}${href}`);
+    await p.getByRole("button", { name: "Start display" }).click();
+    await p.locator(".tv-slide.on").waitFor();
+    await p.waitForTimeout(1500);
+  },
+});
 await shot("notification.png", {
   path: "/manage",
   act: async (p) => {
